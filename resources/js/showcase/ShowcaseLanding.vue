@@ -46,23 +46,25 @@
                 </p>
 
                 <!-- Search Bar -->
-                <div class="relative max-w-2xl mx-auto group">
-                    <div class="absolute inset-y-0 left-0 pl-6 flex items-center pointer-events-none text-gray-400 group-focus-within:text-red-500 transition-colors">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                    </div>
-                    <input 
-                        type="text" 
-                        v-model="searchQuery" 
-                        @input="debounceSearch"
-                        placeholder="Cari berdasarkan nama, keahlian (contoh: Laravel, Design)..." 
-                        class="w-full pl-16 pr-6 py-5 bg-white border-2 border-gray-100 rounded-2xl text-gray-900 font-medium text-lg focus:border-red-500 focus:ring-0 shadow-lg shadow-gray-200/50 transition-all outline-none"
-                    >
-                    <!-- Loading indicator inside search -->
-                    <div v-if="loading" class="absolute inset-y-0 right-0 pr-6 flex items-center pointer-events-none">
-                        <svg class="animate-spin h-5 w-5 text-red-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
+                <div class="max-w-2xl mx-auto">
+                    <div class="flex items-center gap-3.5 px-5 py-4 bg-white border-2 border-gray-100 rounded-2xl focus-within:border-red-500 shadow-lg shadow-gray-200/50 transition-all group">
+                        <span class="shrink-0 flex items-center text-gray-400 group-focus-within:text-red-500 transition-colors pointer-events-none">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        </span>
+                        <input 
+                            type="text" 
+                            v-model="searchQuery" 
+                            @input="debounceSearch"
+                            placeholder="Cari berdasarkan nama, keahlian (contoh: Laravel, Design)..." 
+                            class="w-full min-w-0 bg-transparent border-0 p-0 text-gray-900 font-medium text-lg placeholder:text-gray-400 focus:ring-0 focus:outline-none"
+                        >
+                        <!-- Loading indicator inside search -->
+                        <span v-if="loading" class="shrink-0 flex items-center pointer-events-none">
+                            <svg class="animate-spin h-5 w-5 text-red-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                        </span>
                     </div>
                 </div>
             </div>
