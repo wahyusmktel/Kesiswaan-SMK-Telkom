@@ -33,9 +33,37 @@
                                 </div>
                             </div>
 
-                            <div class="prose prose-red max-w-none text-gray-700 leading-relaxed whitespace-pre-line border-t border-gray-100 pt-8 min-h-[300px]">
-                                {{ $notaDinas->isi }}
-                            </div>
+                            @php
+                                $rawIsi = (string) ($notaDinas->isi ?? '');
+                                $isHtmlIsi = $rawIsi !== strip_tags($rawIsi);
+                                if ($isHtmlIsi) {
+                                    $cleanIsi = preg_replace('/<(script|style|iframe|object|embed)\b[^>]*>.*?<\/\1>/is', '', $rawIsi);
+                                    $cleanIsi = preg_replace('/\son[a-z]+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $cleanIsi);
+                                    $cleanIsi = preg_replace('/(href|src)\s*=\s*(["\'])\s*javascript:.*?\2/i', '$1=$2#$2', $cleanIsi);
+                                }
+                            @endphp
+
+                            @push('styles')
+                                <style>
+                                    .nde-html-content ul { list-style-type: disc; padding-left: 1.5rem; margin: 0.5rem 0; }
+                                    .nde-html-content ol { list-style-type: decimal; padding-left: 1.5rem; margin: 0.5rem 0; }
+                                    .nde-html-content blockquote { border-left: 4px solid #ef4444; padding-left: 1rem; color: #4b5563; margin: 0.75rem 0; }
+                                    .nde-html-content table { width: 100%; border-collapse: collapse; margin: 0.75rem 0; }
+                                    .nde-html-content table td, .nde-html-content table th { border: 1px solid #d1d5db; padding: 0.5rem 0.75rem; }
+                                    .nde-html-content h1, .nde-html-content h2, .nde-html-content h3, .nde-html-content h4 { font-weight: 700; margin: 0.75rem 0 0.4rem; color: #111827; }
+                                    .nde-html-content a { color: #dc2626; text-decoration: underline; }
+                                </style>
+                            @endpush
+
+                            @if($isHtmlIsi)
+                                <div class="nde-html-content prose prose-red max-w-none text-gray-700 leading-relaxed border-t border-gray-100 pt-8 min-h-[300px]">
+                                    {!! $cleanIsi !!}
+                                </div>
+                            @else
+                                <div class="prose prose-red max-w-none text-gray-700 leading-relaxed whitespace-pre-line border-t border-gray-100 pt-8 min-h-[300px]">
+                                    {!! nl2br(e($rawIsi)) !!}
+                                </div>
+                            @endif
 
                             @if($notaDinas->lampiran)
                                 <div class="mt-12 p-6 bg-gray-50 rounded-2xl border border-gray-200 flex items-center justify-between">
