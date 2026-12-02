@@ -1630,6 +1630,8 @@ Route::middleware(['auth', 'role:Kaprodi'])->prefix('kaprodi')->name('kaprodi.')
         // Rekapitulasi Nilai UKK (Kaprodi + Kurikulum)
         Route::get('/rekap-nilai', [\App\Http\Controllers\Kaprodi\RekapNilaiUkkController::class, 'index'])->name('rekap-nilai.index');
         Route::get('/rekap-nilai/export', [\App\Http\Controllers\Kaprodi\RekapNilaiUkkController::class, 'export'])->name('rekap-nilai.export');
+        Route::get('/rekap-nilai/{ujian}/{siswa}', [\App\Http\Controllers\Kaprodi\RekapNilaiUkkController::class, 'showEdit'])->name('rekap-nilai.edit-data');
+        Route::put('/rekap-nilai/{ujian}/{siswa}', [\App\Http\Controllers\Kaprodi\RekapNilaiUkkController::class, 'updateNilai'])->name('rekap-nilai.update');
 
         // Monitoring Aktivitas & Progres Penguji UKK
         Route::get('/monitoring-penguji', [\App\Http\Controllers\Kaprodi\MonitoringPengujiUkkController::class, 'index'])->name('monitoring-penguji.index');
