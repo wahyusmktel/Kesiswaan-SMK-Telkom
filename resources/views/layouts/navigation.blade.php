@@ -1097,10 +1097,10 @@
             $isUkkPenguji = \App\Models\UkkUjian::whereHas('penguji', fn($q) => $q->where('user_id', auth()->id()))->exists();
         @endphp
         <li class="submenu-dropdown"
-            x-data="{ expanded: {{ request()->routeIs('guru.jadwal-saya', 'guru.lms.*', 'guru-kelas.lesson-plan.*', 'guru-kelas.teaching-module.*', 'guru-kelas.penilaian-ukk.*') ? 'true' : 'false' }}, flyoutTop: 0, updateFlyoutPosition() { const r = this.$el.querySelector('button').getBoundingClientRect(); this.flyoutTop = r.top; } }"
+            x-data="{ expanded: {{ request()->routeIs('guru.jadwal-saya', 'guru.lms.*', 'guru-kelas.lesson-plan.*', 'guru-kelas.teaching-module.*', 'guru-kelas.penilaian-ukk.*', 'guru-kelas.cbt-hasil.*') ? 'true' : 'false' }}, flyoutTop: 0, updateFlyoutPosition() { const r = this.$el.querySelector('button').getBoundingClientRect(); this.flyoutTop = r.top; } }"
             @mouseenter="updateFlyoutPosition()">
             <button type="button" @click="expanded = !expanded"
-                class="nav-link w-full justify-between text-left {{ request()->routeIs('guru.jadwal-saya', 'guru.lms.*', 'guru-kelas.lesson-plan.*', 'guru-kelas.teaching-module.*', 'guru-kelas.penilaian-ukk.*') ? 'nav-link-active' : 'nav-link-inactive' }}">
+                class="nav-link w-full justify-between text-left {{ request()->routeIs('guru.jadwal-saya', 'guru.lms.*', 'guru-kelas.lesson-plan.*', 'guru-kelas.teaching-module.*', 'guru-kelas.penilaian-ukk.*', 'guru-kelas.cbt-hasil.*') ? 'nav-link-active' : 'nav-link-inactive' }}">
                 <div class="flex items-center">
                     <div class="nav-icon-container">
                         <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1145,6 +1145,10 @@
                         <span class="submenu-dot"></span>Penilaian UKK
                     </a>
                 @endif
+                <a href="{{ route('guru-kelas.cbt-hasil.index') }}"
+                    class="submenu-item {{ request()->routeIs('guru-kelas.cbt-hasil.*') ? 'submenu-item-active' : '' }}">
+                    <span class="submenu-dot"></span>Hasil Ujian CBT
+                </a>
             </div>
             <div class="submenu-flyout" :style="'top: ' + flyoutTop + 'px'">
                 <div class="submenu-flyout-title">Akademik & Ajar</div>
@@ -1164,6 +1168,8 @@
                     <a href="{{ route('guru-kelas.penilaian-ukk.index') }}"
                         class="submenu-item {{ request()->routeIs('guru-kelas.penilaian-ukk.*') ? 'submenu-item-active' : '' }}">Penilaian UKK</a>
                 @endif
+                <a href="{{ route('guru-kelas.cbt-hasil.index') }}"
+                    class="submenu-item {{ request()->routeIs('guru-kelas.cbt-hasil.*') ? 'submenu-item-active' : '' }}">Hasil Ujian CBT</a>
             </div>
         </li>
 
@@ -2147,6 +2153,19 @@
                         </div>
                         <span class="nav-text">Monitoring Bimbingan PKL</span>
                         <span class="nav-badge bg-rose-100 text-rose-700 text-[10px] font-black px-1.5 py-0.5 rounded-full ml-auto">PKL</span>
+                    </a>
+                </li>
+
+                <div class="section-title">Ujian CBT</div>
+                <li>
+                    <a href="{{ route('kurikulum.cbt-hasil.index') }}"
+                        class="nav-link {{ request()->routeIs('kurikulum.cbt-hasil.*') ? 'nav-link-active' : 'nav-link-inactive' }}">
+                        <div class="nav-icon-container">
+                            <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                            </svg>
+                        </div>
+                        <span class="nav-text">Tarik Hasil Ujian CBT</span>
                     </a>
                 </li>
 

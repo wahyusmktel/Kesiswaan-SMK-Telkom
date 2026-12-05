@@ -29,6 +29,7 @@ use App\Http\Controllers\Erapor\ConfigurationController as EraporConfigurationCo
 use App\Http\Controllers\Erapor\LandingController as EraporLandingController;
 use App\Http\Controllers\Erapor\ReferenceController as EraporReferenceController;
 use App\Http\Controllers\GuruKelas\DashboardController as GuruKelasDashboardController;
+use App\Http\Controllers\GuruKelas\CbtHasilUjianController as GuruKelasCbtHasilUjianController;
 use App\Http\Controllers\GuruKelas\EffectiveWeekAnalysisController;
 use App\Http\Controllers\GuruKelas\LessonPlanController;
 use App\Http\Controllers\GuruKelas\PersetujuanIzinKeluarController;
@@ -43,6 +44,7 @@ use App\Http\Controllers\Kesiswaan\MonitoringIzinController;
 use App\Http\Controllers\Kesiswaan\PersetujuanDispensasiController;
 use App\Http\Controllers\Kesiswaan\UjianSemesterController;
 use App\Http\Controllers\Kurikulum\AnalisaKurikulumController;
+use App\Http\Controllers\Kurikulum\CbtHasilUjianController as KurikulumCbtHasilUjianController;
 use App\Http\Controllers\Kurikulum\DashboardController as KurikulumDashboardController;
 use App\Http\Controllers\Kurikulum\DistribusiMapelController;
 use App\Http\Controllers\Kurikulum\JadwalPelajaranController;
@@ -908,6 +910,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('pengumuman-kelulusan/update-status', [KurikulumPengumumanKelulusanController::class, 'updateStatus'])->name('pengumuman-kelulusan.update-status');
         Route::post('pengumuman-kelulusan/bulk-status', [KurikulumPengumumanKelulusanController::class, 'updateStatusBulk'])->name('pengumuman-kelulusan.bulk-status');
         Route::get('pengumuman-kelulusan/{pengumuman}/siswa/{siswa}/skl', [KurikulumPengumumanKelulusanController::class, 'downloadSKL'])->name('pengumuman-kelulusan.download-skl');
+
+        // Sinkronisasi & Hasil Ujian CBT
+        Route::prefix('cbt-hasil')->name('cbt-hasil.')->group(function () {
+            Route::get('/', [KurikulumCbtHasilUjianController::class, 'index'])->name('index');
+            Route::post('/test-connection', [KurikulumCbtHasilUjianController::class, 'testConnection'])->name('test-connection');
+            Route::post('/sync-quiz', [KurikulumCbtHasilUjianController::class, 'syncQuiz'])->name('sync-quiz');
+            Route::get('/{quiz}/export-nilai', [KurikulumCbtHasilUjianController::class, 'exportNilai'])->name('export-nilai');
+            Route::get('/{quiz}/export-analisis', [KurikulumCbtHasilUjianController::class, 'exportAnalisis'])->name('export-analisis');
+        });
     });
 
     // Grup Route untuk Guru Kelas
@@ -961,6 +972,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/penilaian-ukk/{ujian}/{siswa}', [\App\Http\Controllers\GuruKelas\PenilaianUkkController::class, 'penilaian'])->name('penilaian-ukk.penilaian');
         Route::post('/penilaian-ukk/{ujian}/{siswa}', [\App\Http\Controllers\GuruKelas\PenilaianUkkController::class, 'simpan'])->name('penilaian-ukk.simpan');
         Route::get('/penilaian-ukk/{ujian}/{siswa}/pdf', [\App\Http\Controllers\GuruKelas\PenilaianUkkController::class, 'cetakPdf'])->name('penilaian-ukk.pdf');
+
+        // Hasil Ujian & Analisis Butir Soal CBT
+        Route::prefix('cbt-hasil')->name('cbt-hasil.')->group(function () {
+            Route::get('/', [GuruKelasCbtHasilUjianController::class, 'index'])->name('index');
+            Route::get('/{quiz}', [GuruKelasCbtHasilUjianController::class, 'show'])->name('show');
+            Route::get('/{quiz}/export-nilai', [GuruKelasCbtHasilUjianController::class, 'exportNilai'])->name('export-nilai');
+            Route::get('/{quiz}/export-analisis', [GuruKelasCbtHasilUjianController::class, 'exportAnalisis'])->name('export-analisis');
+        });
     });
 
     // Pengajuan izin pegawai: Guru Kelas, TPA, dan KAUR SDM dapat mengajukan untuk dirinya sendiri.
