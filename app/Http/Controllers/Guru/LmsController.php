@@ -9,6 +9,7 @@ use App\Models\LmsMaterial;
 use App\Models\LmsSubmission;
 use App\Models\MataPelajaran;
 use App\Models\Rombel;
+use App\Models\TahunPelajaran;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -32,22 +33,27 @@ class LmsController extends Controller
             'Wednesday' => 'Rabu', 'Thursday' => 'Kamis', 'Friday' => 'Jumat', 'Saturday' => 'Sabtu',
         ];
         $todayName = $todayMap[now()->format('l')] ?? '';
+        $activeTahunPelajaran = TahunPelajaran::where('is_active', true)->first();
 
         $schedules = JadwalPelajaran::where('master_guru_id', $guru->id)
-            ->with(['rombel.kelas', 'mataPelajaran'])
+            ->inActiveAcademicPeriod()
+            ->with(['rombel.kelas', 'rombel.tahunPelajaran', 'mataPelajaran'])
             ->orderBy('hari')
             ->orderBy('jam_mulai')
             ->get();
 
         $grouped = $schedules->groupBy(fn ($item) => $item->rombel_id . '-' . $item->mata_pelajaran_id);
+        $activeRombelIds = $schedules->pluck('rombel_id')->unique()->values();
 
         $materialsCounts = LmsMaterial::where('master_guru_id', $guru->id)
+            ->whereIn('rombel_id', $activeRombelIds)
             ->selectRaw('rombel_id, mata_pelajaran_id, count(*) as total')
             ->groupBy('rombel_id', 'mata_pelajaran_id')
             ->get()
             ->keyBy(fn ($r) => $r->rombel_id . '-' . $r->mata_pelajaran_id);
 
         $assignments = LmsAssignment::where('master_guru_id', $guru->id)
+            ->whereIn('rombel_id', $activeRombelIds)
             ->with('submissions')
             ->get()
             ->groupBy(fn ($a) => $a->rombel_id . '-' . $a->mata_pelajaran_id);
@@ -110,6 +116,7 @@ class LmsController extends Controller
 
         return view('pages.guru.lms.index', compact(
             'guru',
+            'activeTahunPelajaran',
             'courses',
             'todayName',
             'totalMaterials',

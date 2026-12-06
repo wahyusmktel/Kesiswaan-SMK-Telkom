@@ -27,9 +27,16 @@
             <div class="relative overflow-hidden rounded-lg bg-gray-50 border border-gray-200 p-6 sm:p-7 shadow-sm">
                 <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
                     <div class="space-y-2">
-                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-gray-200/70 border border-gray-300 text-gray-700 text-xs font-semibold tracking-wide uppercase">
-                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                            Ruang Mengajar &amp; Manajemen Kelas
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-gray-200/70 border border-gray-300 text-gray-700 text-xs font-semibold tracking-wide uppercase">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                Ruang Mengajar &amp; Manajemen Kelas
+                            </div>
+                            @if ($activeTahunPelajaran)
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-md bg-white border border-gray-200 text-gray-700 text-xs font-bold shadow-sm">
+                                    TP {{ $activeTahunPelajaran->tahun }} @if($activeTahunPelajaran->semester) &bull; {{ $activeTahunPelajaran->semester }} @endif
+                                </span>
+                            @endif
                         </div>
                         <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-gray-900">
                             {{ $guru->nama_lengkap ?? Auth::user()->name }}
