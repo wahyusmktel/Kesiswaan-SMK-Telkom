@@ -140,6 +140,7 @@ class SpmbPiketAbsensiController extends Controller
             'jadwalHariIni',
             'jadwalBerikutnya',
             'historyAbsensi',
+            'sudahAbsenTanggalIds',
             'tanggalsBelumAbsen',
             'selectedTanggal',
             'pesertaSeleksis',
