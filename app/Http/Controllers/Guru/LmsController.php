@@ -27,20 +27,95 @@ class LmsController extends Controller
             return redirect()->back()->with('error', 'Data guru tidak ditemukan.');
         }
 
-        // Get unique combinations of Rombel and MataPelajaran from JadwalPelajaran
-        // or we can query MataPelajaran directly if there is a relation.
-        // Assuming JadwalPelajaran holds the truth of what a teacher teaches.
-        $teachingSchedules = JadwalPelajaran::where('master_guru_id', $guru->id)
+        $todayMap = [
+            'Sunday' => 'Minggu', 'Monday' => 'Senin', 'Tuesday' => 'Selasa',
+            'Wednesday' => 'Rabu', 'Thursday' => 'Kamis', 'Friday' => 'Jumat', 'Saturday' => 'Sabtu',
+        ];
+        $todayName = $todayMap[now()->format('l')] ?? '';
+
+        $schedules = JadwalPelajaran::where('master_guru_id', $guru->id)
             ->with(['rombel.kelas', 'mataPelajaran'])
+            ->orderBy('hari')
+            ->orderBy('jam_mulai')
+            ->get();
+
+        $grouped = $schedules->groupBy(fn ($item) => $item->rombel_id . '-' . $item->mata_pelajaran_id);
+
+        $materialsCounts = LmsMaterial::where('master_guru_id', $guru->id)
+            ->selectRaw('rombel_id, mata_pelajaran_id, count(*) as total')
+            ->groupBy('rombel_id', 'mata_pelajaran_id')
             ->get()
-            ->groupBy(function ($item) {
-                return $item->rombel_id . '-' . $item->mata_pelajaran_id;
-            })
-            ->map(function ($items) {
-                return $items->first();
+            ->keyBy(fn ($r) => $r->rombel_id . '-' . $r->mata_pelajaran_id);
+
+        $assignments = LmsAssignment::where('master_guru_id', $guru->id)
+            ->with('submissions')
+            ->get()
+            ->groupBy(fn ($a) => $a->rombel_id . '-' . $a->mata_pelajaran_id);
+
+        $courses = collect();
+        $totalMaterials = 0;
+        $totalAssignments = 0;
+        $totalUngraded = 0;
+
+        foreach ($grouped as $key => $courseSchedules) {
+            $first = $courseSchedules->first();
+            $rombel = $first->rombel;
+            $mapel = $first->mataPelajaran;
+
+            if (!$rombel || !$mapel) {
+                continue;
+            }
+
+            $schedulesByDay = $courseSchedules->groupBy('hari')->map(function ($daySchedules, $day) {
+                $sorted = $daySchedules->sortBy('jam_mulai');
+                $start = substr($sorted->first()->jam_mulai, 0, 5);
+                $end = substr($sorted->last()->jam_selesai, 0, 5);
+                $jamKeList = $sorted->pluck('jam_ke')->filter()->values();
+                $jamKeStr = $jamKeList->isNotEmpty()
+                    ? ($jamKeList->count() > 1 ? 'Jam ' . $jamKeList->first() . '-' . $jamKeList->last() : 'Jam ' . $jamKeList->first())
+                    : '';
+
+                return (object) [
+                    'hari' => $day,
+                    'jam_mulai' => $start,
+                    'jam_selesai' => $end,
+                    'time_range' => "{$start} - {$end}",
+                    'jam_ke' => $jamKeStr,
+                ];
             });
 
-        return view('pages.guru.lms.index', compact('teachingSchedules'));
+            $hasScheduleToday = $schedulesByDay->has($todayName);
+            $matCount = (int) ($materialsCounts->get($key)?->total ?? 0);
+            $courseAssignments = $assignments->get($key, collect());
+            $asgCount = $courseAssignments->count();
+            $ungradedCount = $courseAssignments->sum(fn ($a) => $a->submissions->whereNull('grade')->count());
+
+            $totalMaterials += $matCount;
+            $totalAssignments += $asgCount;
+            $totalUngraded += $ungradedCount;
+
+            $courses->push((object) [
+                'rombel' => $rombel,
+                'mapel' => $mapel,
+                'schedules' => $schedulesByDay,
+                'has_schedule_today' => $hasScheduleToday,
+                'materials_count' => $matCount,
+                'assignments_count' => $asgCount,
+                'ungraded_count' => $ungradedCount,
+            ]);
+        }
+
+        // Urutkan jadwal hari ini di atas
+        $courses = $courses->sortByDesc('has_schedule_today')->values();
+
+        return view('pages.guru.lms.index', compact(
+            'guru',
+            'courses',
+            'todayName',
+            'totalMaterials',
+            'totalAssignments',
+            'totalUngraded'
+        ));
     }
 
     /**
@@ -49,12 +124,24 @@ class LmsController extends Controller
     public function show(Rombel $rombel, MataPelajaran $mapel)
     {
         $guru = Auth::user()->masterGuru;
-        
-        // Verify access (optional but recommended)
-        // $hasAccess = JadwalPelajaran::where('master_guru_id', $guru->id)
-        //     ->where('rombel_id', $rombel->id)
-        //     ->where('mata_pelajaran_id', $mapel->id)
-        //     ->exists();
+        $rombel->loadMissing('kelas');
+
+        $courseSchedules = JadwalPelajaran::where('rombel_id', $rombel->id)
+            ->where('mata_pelajaran_id', $mapel->id)
+            ->when($guru, fn ($q) => $q->where('master_guru_id', $guru->id))
+            ->orderBy('hari')
+            ->orderBy('jam_mulai')
+            ->get();
+
+        $schedulesByDay = $courseSchedules->groupBy('hari')->map(function ($daySchedules, $day) {
+            $sorted = $daySchedules->sortBy('jam_mulai');
+            $start = substr($sorted->first()->jam_mulai, 0, 5);
+            $end = substr($sorted->last()->jam_selesai, 0, 5);
+            return (object) [
+                'hari' => $day,
+                'time_range' => "{$start} - {$end}",
+            ];
+        });
 
         $materials = LmsMaterial::where('rombel_id', $rombel->id)
             ->where('mata_pelajaran_id', $mapel->id)
@@ -63,10 +150,24 @@ class LmsController extends Controller
 
         $assignments = LmsAssignment::where('rombel_id', $rombel->id)
             ->where('mata_pelajaran_id', $mapel->id)
+            ->with('submissions')
             ->orderBy('created_at', 'desc')
             ->get();
 
-        return view('pages.guru.lms.course', compact('rombel', 'mapel', 'materials', 'assignments'));
+        $totalSubmissions = $assignments->sum(fn ($a) => $a->submissions->count());
+        $ungradedCount = $assignments->sum(fn ($a) => $a->submissions->whereNull('grade')->count());
+        $studentsCount = $rombel->siswa()->count();
+
+        return view('pages.guru.lms.course', compact(
+            'rombel',
+            'mapel',
+            'schedulesByDay',
+            'materials',
+            'assignments',
+            'totalSubmissions',
+            'ungradedCount',
+            'studentsCount'
+        ));
     }
 
     public function createMaterial(Rombel $rombel, MataPelajaran $mapel)
