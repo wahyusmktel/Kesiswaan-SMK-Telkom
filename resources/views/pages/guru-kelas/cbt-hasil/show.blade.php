@@ -1,33 +1,41 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div>
-                <h2 class="font-bold text-xl text-gray-800 leading-tight">{{ $quiz->fullname }}</h2>
-                <p class="text-xs text-gray-500 mt-0.5">
-                    {{ $quiz->category?->name }} &bull; {{ $quiz->shortname }} &bull; Ditarik: {{ $quiz->last_synced_at ? $quiz->last_synced_at->timezone('Asia/Jakarta')->format('d/m/Y H:i') . ' WIB' : '-' }}
-                </p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-                <a href="{{ route('guru-kelas.cbt-hasil.index') }}" class="px-3 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold">
-                    &larr; Kembali
-                </a>
-                <a href="{{ route('guru-kelas.cbt-hasil.export-nilai', ['quiz' => $quiz->id, 'rombel' => $selectedRombel, 'kkm' => $kkm]) }}"
-                    class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm">
-                    Download Nilai (.xlsx)
-                </a>
-                <a href="{{ route('guru-kelas.cbt-hasil.export-analisis', ['quiz' => $quiz->id, 'rombel' => $selectedRombel, 'kkm' => $kkm]) }}"
-                    class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">
-                    Download Analisis Butir Soal (.xlsx)
-                </a>
-            </div>
-        </div>
+        <h2 class="font-bold text-xl text-gray-800 leading-tight">{{ $quiz->fullname }}</h2>
     </x-slot>
+
+    @php
+        $routePrefix = request()->routeIs('kepala-sekolah.cbt-hasil.*')
+            ? 'kepala-sekolah.cbt-hasil'
+            : 'guru-kelas.cbt-hasil';
+    @endphp
 
     <div class="py-6 w-full">
         <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6">
+            {{-- Top Info & Action Bar --}}
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div>
+                    <h3 class="font-bold text-gray-900 text-base">{{ $quiz->fullname }}</h3>
+                    <p class="text-xs text-gray-500 mt-0.5">
+                        {{ $quiz->category?->name }} &bull; {{ $quiz->shortname }} &bull; Ditarik: {{ $quiz->last_synced_at ? $quiz->last_synced_at->timezone('Asia/Jakarta')->format('d/m/Y H:i') . ' WIB' : '-' }}
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <a href="{{ route($routePrefix . '.index') }}" class="px-3.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold transition-colors">
+                        &larr; Kembali
+                    </a>
+                    <a href="{{ route($routePrefix . '.export-nilai', ['quiz' => $quiz->id, 'rombel' => $selectedRombel, 'kkm' => $kkm]) }}"
+                        class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm transition-colors">
+                        Download Nilai (.xlsx)
+                    </a>
+                    <a href="{{ route($routePrefix . '.export-analisis', ['quiz' => $quiz->id, 'rombel' => $selectedRombel, 'kkm' => $kkm]) }}"
+                        class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-colors">
+                        Download Analisis Butir Soal (.xlsx)
+                    </a>
+                </div>
+            </div>
             {{-- Filter & Summary --}}
             <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col md:flex-row md:items-end justify-between gap-4">
-                <form method="GET" action="{{ route('guru-kelas.cbt-hasil.show', $quiz) }}" class="flex flex-wrap items-end gap-3">
+                <form method="GET" action="{{ route($routePrefix . '.show', $quiz) }}" class="flex flex-wrap items-end gap-3">
                     <div>
                         <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Kelas / Rombel</label>
                         <select name="rombel" class="rounded-xl border-gray-300 text-sm">

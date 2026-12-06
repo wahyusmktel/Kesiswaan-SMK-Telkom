@@ -1,24 +1,8 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div>
-                <h2 class="font-bold text-xl text-gray-800 leading-tight">
-                    Sinkronisasi &amp; Hasil Ujian CBT
-                </h2>
-                <p class="text-xs text-gray-500 mt-0.5">
-                    Tarik data hasil ujian dan butir soal dari server CBT ke database Sisfo agar dapat diunduh Guru Kelas kapan saja.
-                </p>
-            </div>
-            <div class="flex items-center gap-2 text-xs">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold border border-indigo-100">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    Terakhir Ditarik:
-                    <span id="global-last-sync" class="font-bold">
-                        {{ $setting->last_synced_at ? $setting->last_synced_at->timezone('Asia/Jakarta')->format('d/m/Y H:i:s') . ' WIB' : 'Belum pernah ditarik' }}
-                    </span>
-                </span>
-            </div>
-        </div>
+        <h2 class="font-bold text-xl text-gray-800 leading-tight">
+            Sinkronisasi &amp; Hasil Ujian CBT
+        </h2>
     </x-slot>
 
     <div class="py-6 w-full">
@@ -50,8 +34,11 @@
                         <div class="text-sm font-bold text-gray-800 mt-1">
                             {{ $setting->lastSyncedByUser?->name ?? '-' }}
                         </div>
-                        <div class="text-[11px] text-gray-400">
-                            {{ $setting->last_synced_at ? $setting->last_synced_at->timezone('Asia/Jakarta')->diffForHumans() : 'Belum ada riwayat' }}
+                        <div class="text-[11px] text-indigo-600 font-semibold mt-1">
+                            Terakhir Ditarik:
+                            <span id="global-last-sync" class="font-bold">
+                                {{ $setting->last_synced_at ? $setting->last_synced_at->timezone('Asia/Jakarta')->format('d/m/Y H:i:s') . ' WIB' : 'Belum pernah ditarik' }}
+                            </span>
                         </div>
                     </div>
                     <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">

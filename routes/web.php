@@ -1674,6 +1674,14 @@ Route::middleware(['auth', 'role:Kepala Sekolah'])->prefix('kepala-sekolah/ukk')
     Route::get('/rekap-nilai/export', [\App\Http\Controllers\Kaprodi\RekapNilaiUkkController::class, 'export'])->name('rekap-nilai.export');
 });
 
+// Hasil Ujian & Analisis Butir Soal CBT untuk Kepala Sekolah
+Route::middleware(['auth', 'role:Kepala Sekolah'])->prefix('kepala-sekolah/cbt-hasil')->name('kepala-sekolah.cbt-hasil.')->group(function () {
+    Route::get('/', [GuruKelasCbtHasilUjianController::class, 'index'])->name('index');
+    Route::get('/{quiz}', [GuruKelasCbtHasilUjianController::class, 'show'])->name('show');
+    Route::get('/{quiz}/export-nilai', [GuruKelasCbtHasilUjianController::class, 'exportNilai'])->name('export-nilai');
+    Route::get('/{quiz}/export-analisis', [GuruKelasCbtHasilUjianController::class, 'exportAnalisis'])->name('export-analisis');
+});
+
 // KAUR SPMB
 Route::middleware(['auth', 'role:Kaur SPMB|KAUR SPMB|Super Admin'])->prefix('kaur-spmb')->name('kaur-spmb.')->group(function () {
     Route::prefix('jadwal-piket')->name('jadwal-piket.')->group(function () {
