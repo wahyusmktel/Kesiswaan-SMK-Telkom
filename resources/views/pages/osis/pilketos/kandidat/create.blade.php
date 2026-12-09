@@ -43,16 +43,49 @@
                         </h3>
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div class="md:col-span-2">
+                            <div class="md:col-span-2" x-data="searchableStudentSelect({
+                                students: studentOptions,
+                                initialId: @js(old('ketua_siswa_id', '')),
+                                targetPrefix: 'ketua'
+                            })">
                                 <label class="block text-xs font-bold text-gray-600 mb-1">Pilih dari Database Siswa (Otomatis Isi)</label>
-                                <select id="select_ketua" name="ketua_siswa_id" class="w-full px-4 py-2.5 rounded-xl border-gray-200 text-xs focus:border-rose-500 focus:ring focus:ring-rose-200">
-                                    <option value="">-- Pilih Siswa atau Isi Manual di Bawah --</option>
-                                    @foreach($students as $s)
-                                        <option value="{{ $s->id }}" data-nama="{{ $s->nama_lengkap }}" data-nis="{{ $s->nis }}" data-kelas="{{ $s->rombels->first()?->kelas?->nama_kelas ?? '' }}" {{ old('ketua_siswa_id') == $s->id ? 'selected' : '' }}>
-                                            {{ $s->nis }} - {{ $s->nama_lengkap }} ({{ $s->rombels->first()?->kelas?->nama_kelas ?? 'Kelas -' }})
-                                        </option>
-                                    @endforeach
-                                </select>
+                                <input type="hidden" name="ketua_siswa_id" :value="selectedId">
+                                <div class="relative" @click.away="open = false">
+                                    <button type="button" @click="toggle()"
+                                        class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-xs text-left flex items-center justify-between gap-2 focus:outline-none focus:border-rose-500 focus:ring focus:ring-rose-200">
+                                        <span class="truncate" :class="selectedId ? 'text-gray-800 font-semibold' : 'text-gray-500'" x-text="selectedLabel || '-- Pilih Siswa atau Isi Manual di Bawah --'"></span>
+                                        <div class="flex items-center gap-1.5 shrink-0">
+                                            <span x-show="selectedId" @click.stop="clear()" title="Hapus pilihan" class="text-gray-400 hover:text-rose-600 p-0.5 rounded">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                                            </span>
+                                            <svg class="w-4 h-4 text-gray-400 transition-transform" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                                        </div>
+                                    </button>
+
+                                    <div x-show="open" x-transition.opacity.duration.100ms x-cloak
+                                        class="absolute z-30 mt-1.5 w-full bg-white rounded-xl border border-gray-200 shadow-xl overflow-hidden">
+                                        <div class="p-2 border-b border-gray-100 bg-gray-50">
+                                            <div class="relative">
+                                                <svg class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                                                <input x-ref="searchInput" type="text" x-model="search" placeholder="Cari nama siswa, NIS, atau kelas..."
+                                                    class="w-full pl-9 pr-3 py-2 rounded-lg border border-gray-200 bg-white text-xs focus:border-rose-500 focus:ring focus:ring-rose-200">
+                                            </div>
+                                        </div>
+                                        <div class="max-h-60 overflow-y-auto divide-y divide-gray-50">
+                                            <template x-if="filtered.length === 0">
+                                                <div class="px-4 py-3 text-xs text-gray-400 text-center">Siswa tidak ditemukan</div>
+                                            </template>
+                                            <template x-for="item in filtered" :key="item.id">
+                                                <button type="button" @click="choose(item)"
+                                                    class="w-full px-4 py-2.5 text-left text-xs hover:bg-rose-50 flex items-center justify-between gap-2 transition-colors"
+                                                    :class="String(selectedId) === String(item.id) ? 'bg-rose-50 text-rose-700 font-bold' : 'text-gray-700'">
+                                                    <span class="truncate" x-text="item.label"></span>
+                                                    <span x-show="String(selectedId) === String(item.id)" class="text-rose-600 shrink-0 text-[10px] font-bold">Dipilih</span>
+                                                </button>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
 
                             <div>
@@ -81,16 +114,49 @@
                         </h3>
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div class="md:col-span-2">
+                            <div class="md:col-span-2" x-data="searchableStudentSelect({
+                                students: studentOptions,
+                                initialId: @js(old('wakil_siswa_id', '')),
+                                targetPrefix: 'wakil'
+                            })">
                                 <label class="block text-xs font-bold text-gray-600 mb-1">Pilih dari Database Siswa (Otomatis Isi)</label>
-                                <select id="select_wakil" name="wakil_siswa_id" class="w-full px-4 py-2.5 rounded-xl border-gray-200 text-xs focus:border-rose-500 focus:ring focus:ring-rose-200">
-                                    <option value="">-- Pilih Siswa atau Isi Manual di Bawah --</option>
-                                    @foreach($students as $s)
-                                        <option value="{{ $s->id }}" data-nama="{{ $s->nama_lengkap }}" data-nis="{{ $s->nis }}" data-kelas="{{ $s->rombels->first()?->kelas?->nama_kelas ?? '' }}" {{ old('wakil_siswa_id') == $s->id ? 'selected' : '' }}>
-                                            {{ $s->nis }} - {{ $s->nama_lengkap }} ({{ $s->rombels->first()?->kelas?->nama_kelas ?? 'Kelas -' }})
-                                        </option>
-                                    @endforeach
-                                </select>
+                                <input type="hidden" name="wakil_siswa_id" :value="selectedId">
+                                <div class="relative" @click.away="open = false">
+                                    <button type="button" @click="toggle()"
+                                        class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-xs text-left flex items-center justify-between gap-2 focus:outline-none focus:border-rose-500 focus:ring focus:ring-rose-200">
+                                        <span class="truncate" :class="selectedId ? 'text-gray-800 font-semibold' : 'text-gray-500'" x-text="selectedLabel || '-- Pilih Siswa atau Isi Manual di Bawah --'"></span>
+                                        <div class="flex items-center gap-1.5 shrink-0">
+                                            <span x-show="selectedId" @click.stop="clear()" title="Hapus pilihan" class="text-gray-400 hover:text-rose-600 p-0.5 rounded">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                                            </span>
+                                            <svg class="w-4 h-4 text-gray-400 transition-transform" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                                        </div>
+                                    </button>
+
+                                    <div x-show="open" x-transition.opacity.duration.100ms x-cloak
+                                        class="absolute z-30 mt-1.5 w-full bg-white rounded-xl border border-gray-200 shadow-xl overflow-hidden">
+                                        <div class="p-2 border-b border-gray-100 bg-gray-50">
+                                            <div class="relative">
+                                                <svg class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                                                <input x-ref="searchInput" type="text" x-model="search" placeholder="Cari nama siswa, NIS, atau kelas..."
+                                                    class="w-full pl-9 pr-3 py-2 rounded-lg border border-gray-200 bg-white text-xs focus:border-rose-500 focus:ring focus:ring-rose-200">
+                                            </div>
+                                        </div>
+                                        <div class="max-h-60 overflow-y-auto divide-y divide-gray-50">
+                                            <template x-if="filtered.length === 0">
+                                                <div class="px-4 py-3 text-xs text-gray-400 text-center">Siswa tidak ditemukan</div>
+                                            </template>
+                                            <template x-for="item in filtered" :key="item.id">
+                                                <button type="button" @click="choose(item)"
+                                                    class="w-full px-4 py-2.5 text-left text-xs hover:bg-rose-50 flex items-center justify-between gap-2 transition-colors"
+                                                    :class="String(selectedId) === String(item.id) ? 'bg-rose-50 text-rose-700 font-bold' : 'text-gray-700'">
+                                                    <span class="truncate" x-text="item.label"></span>
+                                                    <span x-show="String(selectedId) === String(item.id)" class="text-rose-600 shrink-0 text-[10px] font-bold">Dipilih</span>
+                                                </button>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
 
                             <div>
@@ -176,22 +242,64 @@
         </div>
     </div>
 
+    @php
+        $studentOptions = $students->map(function ($s) {
+            $kelas = $s->rombels->first()?->kelas?->nama_kelas ?? '';
+            return [
+                'id' => $s->id,
+                'nama' => $s->nama_lengkap,
+                'nis' => $s->nis ?? '',
+                'kelas' => $kelas,
+                'label' => ($s->nis ?? '-') . ' - ' . $s->nama_lengkap . ' (' . ($kelas ?: 'Kelas -') . ')',
+            ];
+        })->values();
+    @endphp
+
     <script>
-        document.getElementById('select_ketua')?.addEventListener('change', function() {
-            const opt = this.options[this.selectedIndex];
-            if (opt.value) {
-                document.getElementById('nama_ketua').value = opt.dataset.nama || '';
-                document.getElementById('nis_ketua').value = opt.dataset.nis || '';
-                document.getElementById('kelas_ketua').value = opt.dataset.kelas || '';
-            }
-        });
-        document.getElementById('select_wakil')?.addEventListener('change', function() {
-            const opt = this.options[this.selectedIndex];
-            if (opt.value) {
-                document.getElementById('nama_wakil').value = opt.dataset.nama || '';
-                document.getElementById('nis_wakil').value = opt.dataset.nis || '';
-                document.getElementById('kelas_wakil').value = opt.dataset.kelas || '';
-            }
-        });
+        const studentOptions = @js($studentOptions);
+
+        function searchableStudentSelect({ students, initialId, targetPrefix }) {
+            return {
+                open: false,
+                search: '',
+                selectedId: initialId ? String(initialId) : '',
+                selectedLabel: '',
+                init() {
+                    if (this.selectedId) {
+                        const found = students.find(s => String(s.id) === this.selectedId);
+                        if (found) this.selectedLabel = found.label;
+                    }
+                },
+                get filtered() {
+                    const q = this.search.trim().toLowerCase();
+                    if (!q) return students.slice(0, 80);
+                    return students.filter(s =>
+                        s.nama.toLowerCase().includes(q) ||
+                        s.nis.toLowerCase().includes(q) ||
+                        s.kelas.toLowerCase().includes(q)
+                    ).slice(0, 80);
+                },
+                toggle() {
+                    this.open = !this.open;
+                    if (this.open) {
+                        this.$nextTick(() => this.$refs.searchInput?.focus());
+                    }
+                },
+                choose(item) {
+                    this.selectedId = String(item.id);
+                    this.selectedLabel = item.label;
+                    this.open = false;
+                    this.search = '';
+                    document.getElementById('nama_' + targetPrefix).value = item.nama || '';
+                    document.getElementById('nis_' + targetPrefix).value = item.nis || '';
+                    document.getElementById('kelas_' + targetPrefix).value = item.kelas || '';
+                },
+                clear() {
+                    this.selectedId = '';
+                    this.selectedLabel = '';
+                    this.search = '';
+                }
+            };
+        }
     </script>
 </x-app-layout>

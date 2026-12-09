@@ -31,7 +31,14 @@ class PilketosKandidatController extends Controller
     {
         $appSetting = AppSetting::first();
         $periode = PilketosPeriode::active() ?? PilketosPeriode::latest()->first();
-        $students = MasterSiswa::with('rombels.kelas')->where('status', 'aktif')->orderBy('nama_lengkap')->get();
+        $students = MasterSiswa::with(['rombels' => function ($q) {
+            $q->whereHas('tahunPelajaran', fn ($tp) => $tp->where('is_active', true))
+              ->with('kelas');
+        }])
+            ->where('status', 'aktif')
+            ->whereHas('rombels.tahunPelajaran', fn ($tp) => $tp->where('is_active', true))
+            ->orderBy('nama_lengkap')
+            ->get();
 
         $nextNumber = $periode ? (($periode->kandidats()->max('nomor_urut') ?? 0) + 1) : 1;
 

@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Osis;
 
 use App\Http\Controllers\Controller;
 use App\Models\AppSetting;
-use App\Models\Kelas;
+use App\Models\MasterGuru;
 use App\Models\MasterSiswa;
 use App\Models\PilketosDpt;
 use App\Models\PilketosPeriode;
@@ -51,7 +51,9 @@ class PilketosDptController extends Controller
         $totalSudah = $periode ? $periode->dpts()->where('status_memilih', 'sudah_memilih')->count() : 0;
         $totalBelum = $totalDpt - $totalSudah;
 
-        $rombels = Rombel::with('kelas')->get();
+        $rombels = Rombel::with('kelas')
+            ->whereHas('tahunPelajaran', fn ($q) => $q->where('is_active', true))
+            ->get();
 
         return view('pages.osis.pilketos.dpt.index', compact(
             'appSetting',
@@ -76,57 +78,129 @@ class PilketosDptController extends Controller
         }
 
         $request->validate([
-            'source' => 'required|in:all,rombel',
+            'source' => 'required|in:all,rombel,guru_pegawai,all_voters',
             'rombel_id' => 'nullable|exists:rombels,id',
         ]);
 
-        $query = MasterSiswa::with('rombels.kelas')->where('status', 'aktif');
-
-        if ($request->source === 'rombel' && $request->filled('rombel_id')) {
-            $query->whereHas('rombels', function ($q) use ($request) {
-                $q->where('rombels.id', $request->rombel_id);
-            });
-        }
-
-        $students = $query->get();
-        $generatedCount = 0;
-
-        foreach ($students as $siswa) {
-            // Cek apakah sudah terdaftar di DPT periode ini
-            $exists = PilketosDpt::where('pilketos_periode_id', $periode->id)
-                ->where(function ($q) use ($siswa) {
-                    $q->where('master_siswa_id', $siswa->id)
-                      ->orWhere('nis', $siswa->nis);
-                })
+        if ($request->source === 'rombel') {
+            $rombelValid = Rombel::whereHas('tahunPelajaran', fn ($q) => $q->where('is_active', true))
+                ->where('id', $request->rombel_id)
                 ->exists();
 
-            if (!$exists) {
-                $kelasNama = $siswa->rombels->first()?->kelas?->nama_kelas ?? 'Umum';
-                $token = 'PIL-26-' . str_pad($siswa->nis, 8, '0', STR_PAD_LEFT);
-
-                // Pastikan token unik
-                while (PilketosDpt::where('barcode_token', $token)->exists()) {
-                    $token = PilketosDpt::generateUniqueBarcodeToken();
-                }
-
-                PilketosDpt::create([
-                    'pilketos_periode_id' => $periode->id,
-                    'master_siswa_id' => $siswa->id,
-                    'nama_pemilih' => $siswa->nama_lengkap,
-                    'nis' => $siswa->nis,
-                    'nisn' => $siswa->nisn ?? null,
-                    'kelas' => $kelasNama,
-                    'jenis_kelamin' => $siswa->jenis_kelamin,
-                    'barcode_token' => $token,
-                    'status_memilih' => 'belum_memilih',
-                ]);
-
-                $generatedCount++;
+            if (!$rombelValid) {
+                return back()->with('error', 'Pilih rombel yang termasuk dalam Tahun Pelajaran aktif saat ini.');
             }
         }
 
+        $generatedSiswaCount = 0;
+        $generatedGuruCount = 0;
+
+        if (in_array($request->source, ['all', 'rombel', 'all_voters'], true)) {
+            $query = MasterSiswa::with(['rombels' => function ($q) {
+                $q->whereHas('tahunPelajaran', fn ($tp) => $tp->where('is_active', true))
+                  ->with('kelas');
+            }])
+                ->where('status', 'aktif')
+                ->whereHas('rombels.tahunPelajaran', fn ($tp) => $tp->where('is_active', true));
+
+            if ($request->source === 'rombel' && $request->filled('rombel_id')) {
+                $query->whereHas('rombels', function ($q) use ($request) {
+                    $q->where('rombels.id', $request->rombel_id);
+                });
+            }
+
+            $students = $query->get();
+
+            foreach ($students as $siswa) {
+                // Cek apakah sudah terdaftar di DPT periode ini
+                $exists = PilketosDpt::where('pilketos_periode_id', $periode->id)
+                    ->where(function ($q) use ($siswa) {
+                        $q->where('master_siswa_id', $siswa->id)
+                          ->orWhere(function ($sub) use ($siswa) {
+                              $sub->where('tipe_pemilih', 'siswa')
+                                  ->where('nis', $siswa->nis);
+                          });
+                    })
+                    ->exists();
+
+                if (!$exists) {
+                    $kelasNama = $siswa->rombels->first()?->kelas?->nama_kelas ?? 'Umum';
+                    $token = 'PIL-26-' . str_pad($siswa->nis, 8, '0', STR_PAD_LEFT);
+
+                    // Pastikan token unik
+                    while (PilketosDpt::where('barcode_token', $token)->exists()) {
+                        $token = PilketosDpt::generateUniqueBarcodeToken();
+                    }
+
+                    PilketosDpt::create([
+                        'pilketos_periode_id' => $periode->id,
+                        'master_siswa_id' => $siswa->id,
+                        'tipe_pemilih' => 'siswa',
+                        'nama_pemilih' => $siswa->nama_lengkap,
+                        'nis' => $siswa->nis,
+                        'nisn' => $siswa->nisn ?? null,
+                        'kelas' => $kelasNama,
+                        'jenis_kelamin' => $siswa->jenis_kelamin,
+                        'barcode_token' => $token,
+                        'status_memilih' => 'belum_memilih',
+                    ]);
+
+                    $generatedSiswaCount++;
+                }
+            }
+        }
+
+        if (in_array($request->source, ['guru_pegawai', 'all_voters'], true)) {
+            $gurus = MasterGuru::with('dapodikGuru')
+                ->where('is_active', true)
+                ->orderBy('nama_lengkap')
+                ->get();
+
+            foreach ($gurus as $guru) {
+                $exists = PilketosDpt::where('pilketos_periode_id', $periode->id)
+                    ->where('master_guru_id', $guru->id)
+                    ->exists();
+
+                if (!$exists) {
+                    $isPegawai = $guru->employee_category === MasterGuru::CATEGORY_TPA;
+                    $identifier = $guru->dapodikGuru?->nip
+                        ?? $guru->nuptk
+                        ?? $guru->kode_guru
+                        ?? ('PEG-' . $guru->id);
+
+                    PilketosDpt::create([
+                        'pilketos_periode_id' => $periode->id,
+                        'master_guru_id' => $guru->id,
+                        'tipe_pemilih' => $isPegawai ? 'pegawai' : 'guru',
+                        'nama_pemilih' => $guru->nama_lengkap,
+                        'nis' => $identifier,
+                        'nisn' => null,
+                        'kelas' => $isPegawai ? 'Pegawai' : 'Guru',
+                        'jenis_kelamin' => $guru->jenis_kelamin,
+                        'barcode_token' => PilketosDpt::generateUniqueBarcodeToken(),
+                        'status_memilih' => 'belum_memilih',
+                    ]);
+
+                    $generatedGuruCount++;
+                }
+            }
+        }
+
+        $totalGenerated = $generatedSiswaCount + $generatedGuruCount;
+        $messageParts = [];
+        if ($generatedSiswaCount > 0) {
+            $messageParts[] = "{$generatedSiswaCount} siswa aktif";
+        }
+        if ($generatedGuruCount > 0) {
+            $messageParts[] = "{$generatedGuruCount} guru & pegawai";
+        }
+
+        $message = $totalGenerated > 0
+            ? 'Berhasil menambahkan ' . implode(' dan ', $messageParts) . ' ke dalam DPT Pemilihan Ketua OSIS!'
+            : 'Tidak ada pemilih baru yang ditambahkan (semua pemilih yang dipilih sudah terdaftar di DPT).';
+
         return redirect()->route('osis.pilketos.dpt.index')
-            ->with('success', "Berhasil menambahkan {$generatedCount} siswa ke dalam DPT Pemilihan Ketua OSIS!");
+            ->with('success', $message);
     }
 
     /**

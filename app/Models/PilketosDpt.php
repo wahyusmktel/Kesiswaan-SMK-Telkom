@@ -29,6 +29,11 @@ class PilketosDpt extends Model
         return $this->belongsTo(MasterSiswa::class, 'master_siswa_id');
     }
 
+    public function masterGuru(): BelongsTo
+    {
+        return $this->belongsTo(MasterGuru::class, 'master_guru_id');
+    }
+
     public static function generateUniqueBarcodeToken(): string
     {
         do {

@@ -12,7 +12,7 @@
                 </a>
                 <button type="button" onclick="document.getElementById('modal-generate-dpt').classList.remove('hidden')" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5 transition-colors">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                    <span>Generate dari Siswa</span>
+                    <span>Generate DPT</span>
                 </button>
             </div>
         </div>
@@ -60,7 +60,7 @@
             <div class="bg-white rounded-2xl border border-gray-100 p-4 shadow-sm">
                 <form method="GET" action="{{ route('osis.pilketos.dpt.index') }}" class="grid grid-cols-1 md:grid-cols-4 gap-3">
                     <div>
-                        <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama, NIS, atau barcode..." class="w-full px-4 py-2 rounded-xl border-gray-200 text-xs focus:border-rose-500 focus:ring focus:ring-rose-200">
+                        <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama, NIS/NIP, atau barcode..." class="w-full px-4 py-2 rounded-xl border-gray-200 text-xs focus:border-rose-500 focus:ring focus:ring-rose-200">
                     </div>
                     <div>
                         <select name="status" class="w-full px-4 py-2 rounded-xl border-gray-200 text-xs focus:border-rose-500 focus:ring focus:ring-rose-200">
@@ -71,7 +71,7 @@
                     </div>
                     <div>
                         <select name="kelas" class="w-full px-4 py-2 rounded-xl border-gray-200 text-xs focus:border-rose-500 focus:ring focus:ring-rose-200">
-                            <option value="">Semua Kelas</option>
+                            <option value="">Semua Kelas / Unit</option>
                             @foreach($kelasList as $k)
                                 @if($k)
                                     <option value="{{ $k }}" {{ request('kelas') === $k ? 'selected' : '' }}>{{ $k }}</option>
@@ -99,8 +99,8 @@
                         <thead class="bg-gray-50 border-b border-gray-100 text-gray-500 uppercase tracking-wider font-bold">
                             <tr>
                                 <th class="px-6 py-4">No</th>
-                                <th class="px-6 py-4">Pemilih (Siswa)</th>
-                                <th class="px-6 py-4">Kelas</th>
+                                <th class="px-6 py-4">Pemilih</th>
+                                <th class="px-6 py-4">Kelas / Unit</th>
                                 <th class="px-6 py-4">Barcode Fisik (Code 128)</th>
                                 <th class="px-6 py-4">Status Memilih</th>
                                 <th class="px-6 py-4">Waktu &amp; Bilik</th>
@@ -115,7 +115,12 @@
                                     </td>
                                     <td class="px-6 py-4">
                                         <div class="font-bold text-gray-900">{{ $dpt->nama_pemilih }}</div>
-                                        <div class="text-[11px] text-gray-400 font-mono">NIS: {{ $dpt->nis }} &bull; {{ $dpt->jenis_kelamin == 'L' ? 'Laki-laki' : 'Perempuan' }}</div>
+                                        <div class="text-[11px] text-gray-400 font-mono">
+                                            {{ ($dpt->tipe_pemilih ?? 'siswa') === 'siswa' ? 'NIS' : 'NIP/ID' }}: {{ $dpt->nis }}
+                                            @if($dpt->jenis_kelamin)
+                                                &bull; {{ $dpt->jenis_kelamin == 'L' ? 'Laki-laki' : 'Perempuan' }}
+                                            @endif
+                                        </div>
                                     </td>
                                     <td class="px-6 py-4 font-semibold text-gray-700">
                                         <span class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700 font-mono text-[11px]">
@@ -177,7 +182,7 @@
                                 <tr>
                                     <td colspan="7" class="px-6 py-12 text-center text-gray-400">
                                         <p class="font-medium text-sm">Belum ada data DPT dalam periode pemilihan ini.</p>
-                                        <p class="text-xs text-gray-400 mt-1">Klik tombol <strong>"Generate dari Siswa"</strong> di atas untuk mengimpor pemilih.</p>
+                                        <p class="text-xs text-gray-400 mt-1">Klik tombol <strong>"Generate DPT"</strong> di atas untuk mengimpor pemilih.</p>
                                     </td>
                                 </tr>
                             @endforelse
@@ -205,26 +210,40 @@
                 </button>
             </div>
             <p class="text-xs text-gray-500">
-                Sistem akan membuatkan akun pemilih beserta Barcode Fisik Unik 1D (Code 128) untuk setiap siswa aktif SMK Telkom Lampung yang belum terdaftar di DPT.
+                Sistem akan membuatkan akun pemilih beserta Barcode Fisik Unik 1D (Code 128) untuk siswa aktif pada Tahun Pelajaran aktif serta Guru &amp; Pegawai yang belum terdaftar di DPT.
             </p>
 
             <form action="{{ route('osis.pilketos.dpt.generate') }}" method="POST" class="space-y-4">
                 @csrf
                 <div>
-                    <label class="block text-xs font-bold text-gray-700 mb-2">Pilih Sumber Siswa:</label>
+                    <label class="block text-xs font-bold text-gray-700 mb-2">Pilih Sumber Pemilih:</label>
                     <div class="space-y-2 text-xs">
                         <label class="flex items-center gap-2 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
                             <input type="radio" name="source" value="all" checked class="text-rose-600 focus:ring-rose-500" onchange="document.getElementById('rombel-select-wrapper').classList.add('hidden')">
                             <div>
-                                <div class="font-bold text-gray-800">Seluruh Siswa Aktif</div>
-                                <div class="text-gray-400 text-[11px]">Generate otomatis untuk semua siswa di sekolah</div>
+                                <div class="font-bold text-gray-800">Seluruh Siswa Aktif (Tahun Pelajaran Aktif)</div>
+                                <div class="text-gray-400 text-[11px]">Hanya siswa aktif yang sudah masuk rombel di tahun pelajaran berjalan</div>
                             </div>
                         </label>
                         <label class="flex items-center gap-2 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
                             <input type="radio" name="source" value="rombel" class="text-rose-600 focus:ring-rose-500" onchange="document.getElementById('rombel-select-wrapper').classList.remove('hidden')">
                             <div>
-                                <div class="font-bold text-gray-800">Per Kelas / Rombel Tertentu</div>
-                                <div class="text-gray-400 text-[11px]">Generate hanya untuk rombel yang dipilih</div>
+                                <div class="font-bold text-gray-800">Per Kelas / Rombel (Tahun Pelajaran Aktif)</div>
+                                <div class="text-gray-400 text-[11px]">Generate hanya untuk rombel aktif yang dipilih</div>
+                            </div>
+                        </label>
+                        <label class="flex items-center gap-2 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                            <input type="radio" name="source" value="guru_pegawai" class="text-rose-600 focus:ring-rose-500" onchange="document.getElementById('rombel-select-wrapper').classList.add('hidden')">
+                            <div>
+                                <div class="font-bold text-gray-800">Guru &amp; Pegawai Aktif</div>
+                                <div class="text-gray-400 text-[11px]">Generate otomatis untuk seluruh guru dan pegawai aktif</div>
+                            </div>
+                        </label>
+                        <label class="flex items-center gap-2 p-3 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50">
+                            <input type="radio" name="source" value="all_voters" class="text-rose-600 focus:ring-rose-500" onchange="document.getElementById('rombel-select-wrapper').classList.add('hidden')">
+                            <div>
+                                <div class="font-bold text-gray-800">Semua Pemilih (Siswa Aktif + Guru &amp; Pegawai)</div>
+                                <div class="text-gray-400 text-[11px]">Generate sekaligus untuk seluruh siswa aktif tahun berjalan serta guru &amp; pegawai</div>
                             </div>
                         </label>
                     </div>

@@ -73,9 +73,9 @@
                         <div class="text-[10px] text-gray-400 uppercase tracking-wider font-semibold">Nama Pemilih:</div>
                         <div class="text-sm font-black text-gray-800 leading-tight line-clamp-1">{{ $v->nama_pemilih }}</div>
                         <div class="flex items-center gap-3 text-[11px] font-mono text-gray-600 mt-1">
-                            <div>NIS: <strong class="text-gray-800">{{ $v->nis }}</strong></div>
+                            <div>{{ ($v->tipe_pemilih ?? 'siswa') === 'siswa' ? 'NIS' : 'NIP/ID' }}: <strong class="text-gray-800">{{ $v->nis }}</strong></div>
                             <div>&bull;</div>
-                            <div>Kelas: <strong class="text-rose-600">{{ $v->kelas }}</strong></div>
+                            <div>{{ ($v->tipe_pemilih ?? 'siswa') === 'siswa' ? 'Kelas' : 'Unit' }}: <strong class="text-rose-600">{{ $v->kelas }}</strong></div>
                         </div>
                     </div>
                 </div>
