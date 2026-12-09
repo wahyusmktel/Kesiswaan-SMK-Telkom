@@ -13,7 +13,7 @@
         @if($isThermal)
             @page {
                 size: 58mm auto;
-                margin: 2mm 1.5mm;
+                margin: 0mm;
             }
             .thermal-roll {
                 width: 54mm;
@@ -31,7 +31,7 @@
             }
             .thermal-barcode svg {
                 width: 100% !important;
-                max-width: 48mm;
+                max-width: 46mm;
                 height: 42px !important;
                 margin: 0 auto;
                 display: block;
@@ -53,10 +53,13 @@
             }
             @if($isThermal)
                 .thermal-roll {
-                    width: 54mm !important;
-                    margin: 0 auto !important;
+                    width: 48mm !important;
+                    margin: 0 !important;
                     box-shadow: none !important;
                     border: none !important;
+                }
+                .thermal-slip {
+                    padding: 2mm 1mm !important;
                 }
             @endif
             .page-break {
