@@ -4,8 +4,42 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cetak Kartu Pemilih Berbarcode - Pilketos {{ $periode?->tahun_ajaran }}</title>
+    @php
+        $printFormat = request('format', 'a4') === 'thermal58' ? 'thermal58' : 'a4';
+        $isThermal = $printFormat === 'thermal58';
+    @endphp
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
+        @if($isThermal)
+            @page {
+                size: 58mm auto;
+                margin: 2mm 1.5mm;
+            }
+            .thermal-roll {
+                width: 54mm;
+                max-width: 100%;
+                margin: 0 auto;
+                background: #ffffff;
+                color: #000000;
+            }
+            .thermal-slip {
+                width: 100%;
+                padding: 3mm 1.5mm 2.5mm;
+                color: #000000;
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            .thermal-barcode svg {
+                width: 100% !important;
+                max-width: 48mm;
+                height: 42px !important;
+                margin: 0 auto;
+                display: block;
+            }
+            .thermal-barcode svg rect {
+                fill: #000000 !important;
+            }
+        @endif
         @media print {
             .no-print {
                 display: none !important;
@@ -13,7 +47,18 @@
             body {
                 background: white !important;
                 padding: 0 !important;
+                margin: 0 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
             }
+            @if($isThermal)
+                .thermal-roll {
+                    width: 54mm !important;
+                    margin: 0 auto !important;
+                    box-shadow: none !important;
+                    border: none !important;
+                }
+            @endif
             .page-break {
                 page-break-after: always;
             }
@@ -26,15 +71,30 @@
 <body class="bg-gray-100 text-gray-900 font-sans p-6">
 
     <!-- Top Toolbar (Hidden on Print) -->
-    <div class="no-print max-w-5xl mx-auto mb-6 bg-white p-4 rounded-2xl shadow-sm border border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="no-print max-w-5xl mx-auto mb-6 bg-white p-4 rounded-2xl shadow-sm border border-gray-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
             <h1 class="font-bold text-lg text-gray-800">Cetak Kartu Pemilih Berbarcode 1D</h1>
-            <p class="text-xs text-gray-500">Total: {{ $voters->count() }} Kartu Pemilih siap cetak untuk scanner fisik bilik suara</p>
+            <p class="text-xs text-gray-500">
+                Total: {{ $voters->count() }} Pemilih &bull;
+                Mode aktif: <strong class="text-gray-800">{{ $isThermal ? 'Struk Thermal 58mm (57.5±0.5mm)' : 'Kartu A4 (2 Kolom)' }}</strong>
+            </p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+            <!-- Pilihan Mode Cetak -->
+            <div class="inline-flex rounded-xl bg-gray-100 p-1 border border-gray-200">
+                <a href="{{ request()->fullUrlWithQuery(['format' => 'a4']) }}"
+                   class="px-3 py-1.5 rounded-lg text-xs font-bold transition-colors {{ !$isThermal ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800' }}">
+                    Opsi 1: Kartu A4
+                </a>
+                <a href="{{ request()->fullUrlWithQuery(['format' => 'thermal58']) }}"
+                   class="px-3 py-1.5 rounded-lg text-xs font-bold transition-colors {{ $isThermal ? 'bg-gray-900 text-white shadow-sm' : 'text-gray-500 hover:text-gray-800' }}">
+                    Opsi 2: Struk Thermal 58mm
+                </a>
+            </div>
+
             <button onclick="window.print()" class="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-md flex items-center gap-2 transition-colors">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-                <span>Cetak Semua Kartu (Ctrl + P)</span>
+                <span>{{ $isThermal ? 'Cetak Struk 58mm (Ctrl + P)' : 'Cetak Semua Kartu (Ctrl + P)' }}</span>
             </button>
             <button onclick="window.close()" class="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-semibold">
                 Tutup
@@ -42,7 +102,56 @@
         </div>
     </div>
 
-    <!-- Cards Grid -->
+    @if($isThermal)
+        <div class="no-print max-w-md mx-auto mb-4 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800 text-center">
+            Tips cetak printer <strong>58mm Thermal</strong>: pilih printer struk 58mm, set <strong>Margins: None / Minimum</strong>, dan matikan <strong>Headers &amp; Footers</strong> pada dialog print browser.
+        </div>
+
+        <!-- Thermal 58mm Receipt Layout -->
+        <div class="thermal-roll shadow-md border border-gray-200 rounded-lg overflow-hidden">
+            @forelse($voters as $v)
+                <div class="thermal-slip">
+                    <div class="text-center border-b border-black pb-1.5 mb-1.5">
+                        <div class="text-[10px] font-black uppercase tracking-tight leading-tight">SMK TELKOM LAMPUNG</div>
+                        <div class="text-[8.5px] font-bold uppercase tracking-wider">KPU PILKETOS {{ $periode?->tahun_ajaran ?? '2026/2027' }}</div>
+                    </div>
+
+                    <div class="mb-1.5">
+                        <div class="text-[8px] uppercase font-bold tracking-wider">Pemilih:</div>
+                        <div class="text-[11px] font-black leading-tight uppercase break-words">{{ $v->nama_pemilih }}</div>
+                        <div class="text-[9px] font-mono leading-snug mt-0.5">
+                            <div>{{ ($v->tipe_pemilih ?? 'siswa') === 'siswa' ? 'NIS' : 'NIP/ID' }}: <strong>{{ $v->nis }}</strong></div>
+                            <div>{{ ($v->tipe_pemilih ?? 'siswa') === 'siswa' ? 'Kelas' : 'Unit' }}: <strong>{{ $v->kelas }}</strong></div>
+                        </div>
+                    </div>
+
+                    <div class="py-1 text-center">
+                        <div class="thermal-barcode">
+                            {!! $v->barcode_svg !!}
+                        </div>
+                        <div class="font-mono text-[9.5px] font-black tracking-widest mt-1">
+                            {{ $v->barcode_token }}
+                        </div>
+                    </div>
+
+                    <div class="text-center text-[8px] leading-tight mt-1 pt-1 border-t border-dotted border-black">
+                        <div>Tunjukkan ke panitia bilik suara</div>
+                        <div class="font-bold">*Berlaku 1x pilih &bull; DPT Resmi*</div>
+                    </div>
+
+                    <!-- Manual Tear-off Guide (Auto-cutter: NO) -->
+                    <div class="mt-2.5 pt-1 text-center text-[8px] font-mono tracking-widest border-b border-dashed border-black pb-1.5">
+                        &mdash; Potong di sini &mdash;
+                    </div>
+                </div>
+            @empty
+                <div class="p-6 text-center text-xs text-gray-500">
+                    Belum ada data pemilih yang sesuai kriteria filter.
+                </div>
+            @endforelse
+        </div>
+    @else
+        <!-- Cards Grid (A4 2 Kolom) -->
     <div class="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-4">
         @forelse($voters as $v)
             <div class="card-item bg-white border-2 border-dashed border-gray-300 rounded-2xl p-5 flex flex-col justify-between shadow-sm relative overflow-hidden">
@@ -107,6 +216,7 @@
             </div>
         @endforelse
     </div>
+    @endif
 
 </body>
 </html>
