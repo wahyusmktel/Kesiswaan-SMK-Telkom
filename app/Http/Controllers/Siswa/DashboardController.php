@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Siswa;
 
 use App\Http\Controllers\Controller;
 use App\Models\Perizinan;
+use App\Models\PrakerinPembimbing;
+use App\Models\PrakerinPenempatan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -108,7 +110,7 @@ class DashboardController extends Controller
         $penempatanPrakerin = null;
         if ($siswa) {
             $penempatanPrakerin = $siswa->penempatan()
-                ->with(['industri', 'rombelPkl.pembimbingInternal', 'guruPembimbing', 'bimbinganLaporan.tahaps'])
+                ->with(['industri', 'rombelPkl.pembimbingInternal', 'rombelPkl.pembimbingExternal', 'guruPembimbing', 'bimbinganLaporan.tahaps'])
                 ->whereNotNull('prakerin_rombel_id')
                 ->where('status', 'aktif')
                 ->first();
@@ -156,6 +158,74 @@ class DashboardController extends Controller
         }
 
         return $kegiatan;
+    }
+
+    public function updatePembimbingIndustri(Request $request)
+    {
+        $siswa = Auth::user()->masterSiswa;
+        if (!$siswa) {
+            return redirect()->back()->with('error', 'Data siswa tidak ditemukan.');
+        }
+
+        $validated = $request->validate([
+            'nama_pembimbing_industri' => 'required|string|min:3|max:150',
+        ], [
+            'nama_pembimbing_industri.required' => 'Nama pembimbing industri wajib diisi.',
+            'nama_pembimbing_industri.min' => 'Nama pembimbing industri minimal 3 karakter.',
+            'nama_pembimbing_industri.max' => 'Nama pembimbing industri maksimal 150 karakter.',
+        ]);
+
+        $penempatan = $siswa->penempatan()
+            ->with('rombelPkl')
+            ->whereNotNull('prakerin_rombel_id')
+            ->where('status', 'aktif')
+            ->first();
+
+        if (!$penempatan || !$penempatan->rombelPkl) {
+            return redirect()->back()->with('error', 'Anda belum terdaftar pada rombel PKL aktif.');
+        }
+
+        $formattedNama = $this->formatNamaPembimbing($validated['nama_pembimbing_industri']);
+        $rombel = $penempatan->rombelPkl;
+
+        DB::transaction(function () use ($rombel, $formattedNama) {
+            $external = PrakerinPembimbing::firstOrCreate(
+                [
+                    'tipe' => 'external',
+                    'prakerin_industri_id' => $rombel->prakerin_industri_id,
+                    'nama' => $formattedNama,
+                ],
+                [
+                    'jabatan' => 'Pembimbing Industri',
+                    'is_active' => true,
+                ]
+            );
+
+            $rombel->update([
+                'pembimbing_external_id' => $external->id,
+            ]);
+
+            PrakerinPenempatan::where('prakerin_rombel_id', $rombel->id)
+                ->update(['nama_pembimbing_industri' => $formattedNama]);
+        });
+
+        return redirect()->route('siswa.dashboard.index')
+            ->with('success', 'Nama Pembimbing Industri berhasil disimpan: ' . $formattedNama);
+    }
+
+    private function formatNamaPembimbing(string $raw): string
+    {
+        $clean = preg_replace('/\s+/', ' ', trim($raw));
+        $clean = preg_replace('/\s*,\s*/', ', ', $clean);
+        $clean = preg_replace('/\s*\.\s*/', '.', $clean);
+        $clean = preg_replace('/\.\s+,/', '.,', $clean);
+
+        $lower = mb_strtolower($clean, 'UTF-8');
+        $formatted = preg_replace_callback('/(^|[\s.\-])(\p{L})/u', function ($matches) {
+            return $matches[1] . mb_strtoupper($matches[2], 'UTF-8');
+        }, $lower);
+
+        return trim($formatted);
     }
 
     private function getNamaHari($dayOfWeek)

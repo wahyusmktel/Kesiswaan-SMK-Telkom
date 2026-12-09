@@ -671,6 +671,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Grup Route untuk Siswa
     Route::middleware(['role:Siswa|siswa'])->prefix('siswa')->name('siswa.')->group(function () {
         Route::get('/dashboard', [SiswaDashboardController::class, 'index'])->name('dashboard.index');
+        Route::post('/dashboard/pembimbing-industri', [SiswaDashboardController::class, 'updatePembimbingIndustri'])->name('dashboard.pembimbing-industri');
 
         // Route untuk Izin Meninggalkan Kelas
         Route::get('/izin-keluar-kelas', [IzinMeninggalkanKelasController::class, 'index'])->name('izin-keluar-kelas.index');

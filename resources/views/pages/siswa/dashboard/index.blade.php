@@ -30,6 +30,30 @@
     <div class="py-6 w-full">
         <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6">
 
+            @if(session('success'))
+                <div class="flex items-center justify-between p-4 text-sm font-bold text-emerald-800 bg-emerald-50 rounded-2xl border border-emerald-200 shadow-sm">
+                    <div class="flex items-center gap-2.5">
+                        <svg class="w-5 h-5 text-emerald-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span>{{ session('success') }}</span>
+                    </div>
+                    <button type="button" onclick="this.parentElement.remove()" class="text-emerald-600 hover:text-emerald-800 text-lg leading-none">&times;</button>
+                </div>
+            @endif
+
+            @if(session('error'))
+                <div class="flex items-center justify-between p-4 text-sm font-bold text-red-800 bg-red-50 rounded-2xl border border-red-200 shadow-sm">
+                    <div class="flex items-center gap-2.5">
+                        <svg class="w-5 h-5 text-red-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span>{{ session('error') }}</span>
+                    </div>
+                    <button type="button" onclick="this.parentElement.remove()" class="text-red-600 hover:text-red-800 text-lg leading-none">&times;</button>
+                </div>
+            @endif
+
             @if($panggilanAktif)
             <div class="bg-gradient-to-r from-red-600 to-red-700 rounded-3xl p-1 shadow-xl shadow-red-200 animate-in fade-in slide-in-from-top duration-700">
                 <div class="bg-white rounded-[22px] p-6 flex flex-col md:flex-row items-center gap-6">
@@ -330,65 +354,154 @@
 
             {{-- Kotak Notifikasi Anggota Rombel Prakerin / PKL --}}
             @if(isset($penempatanPrakerin) && $penempatanPrakerin)
-            <div class="bg-gradient-to-r from-rose-500 via-rose-600 to-indigo-600 rounded-3xl p-1 shadow-xl shadow-rose-100 animate-in fade-in slide-in-from-top duration-700">
-                <div class="bg-white rounded-[22px] p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                    <div class="flex items-start gap-5">
-                        <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-rose-50 text-rose-600 border border-rose-100 flex items-center justify-center flex-shrink-0 shadow-sm">
-                            <svg class="w-7 h-7 sm:w-8 sm:h-8 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                            </svg>
-                        </div>
-                        <div class="space-y-1.5">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-rose-100 text-rose-700 text-xs font-black uppercase tracking-wider">
-                                    <span class="w-2 h-2 rounded-full bg-rose-600 animate-pulse"></span>
-                                    Anggota Rombel PKL Aktif
-                                </span>
-                                @if($penempatanPrakerin->rombelPkl)
-                                    <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200">
-                                        Rombel: {{ $penempatanPrakerin->rombelPkl->nama_rombel }}
+            @php
+                $pembimbingIndustri = $penempatanPrakerin->rombelPkl?->pembimbingExternal?->nama
+                    ?: $penempatanPrakerin->nama_pembimbing_industri;
+                $isPembimbingKosong = empty($pembimbingIndustri);
+            @endphp
+            <div x-data="{
+                    editingPembimbing: {{ ($isPembimbingKosong || $errors->has('nama_pembimbing_industri')) ? 'true' : 'false' }},
+                    rawNama: @js(old('nama_pembimbing_industri', $pembimbingIndustri ?? '')),
+                    formatNama(val) {
+                        if (!val) return '';
+                        let clean = val.replace(/\s+/g, ' ').trim();
+                        clean = clean.replace(/\s*,\s*/g, ', ');
+                        clean = clean.replace(/\s*\.\s*/g, '.');
+                        clean = clean.replace(/\.\s+,/g, '.,');
+                        return clean.toLowerCase().replace(/(^|[\s.\-])(\p{L})/gu, (_, sep, ch) => sep + ch.toUpperCase());
+                    }
+                }"
+                class="bg-gradient-to-r from-rose-500 via-rose-600 to-indigo-600 rounded-3xl p-1 shadow-xl shadow-rose-100 animate-in fade-in slide-in-from-top duration-700">
+                <div class="bg-white rounded-[22px] p-6 space-y-5">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                        <div class="flex items-start gap-5">
+                            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-rose-50 text-rose-600 border border-rose-100 flex items-center justify-center flex-shrink-0 shadow-sm">
+                                <svg class="w-7 h-7 sm:w-8 sm:h-8 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                                </svg>
+                            </div>
+                            <div class="space-y-1.5">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-rose-100 text-rose-700 text-xs font-black uppercase tracking-wider">
+                                        <span class="w-2 h-2 rounded-full bg-rose-600 animate-pulse"></span>
+                                        Anggota Rombel PKL Aktif
                                     </span>
-                                @endif
+                                    @if($penempatanPrakerin->rombelPkl)
+                                        <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200">
+                                            Rombel: {{ $penempatanPrakerin->rombelPkl->nama_rombel }}
+                                        </span>
+                                    @endif
+                                </div>
+                                <h3 class="text-lg sm:text-xl font-black text-gray-900 leading-snug">
+                                    Anda Terdaftar Sebagai Peserta Prakerin — Segera Susun Laporan!
+                                </h3>
+                                @php
+                                    $namaPembimbing = $penempatanPrakerin->guruPembimbing?->nama_guru 
+                                        ?: ($penempatanPrakerin->rombelPkl?->pembimbingInternal?->nama ?? 'Guru Pembimbing Sekolah');
+                                @endphp
+                                <p class="text-xs sm:text-sm text-gray-600 max-w-3xl leading-relaxed">
+                                    Anda ditempatkan di <strong class="text-gray-800">{{ $penempatanPrakerin->industri?->nama_industri ?? 'Mitra Industri' }}</strong>
+                                    dengan Pembimbing Sekolah <strong class="text-gray-800">{{ $namaPembimbing }}</strong>.
+                                    Pastikan Anda segera mengajukan judul laporan dan menyelesaikan tahapan bimbingan bersama guru pembimbing.
+                                </p>
+                                @php
+                                    $statusJudul = $penempatanPrakerin->bimbinganLaporan?->status_judul ?? 'belum_mengajukan';
+                                    $statusBadge = [
+                                        'draft' => ['label' => 'Judul: Draft', 'class' => 'bg-slate-100 text-slate-700 border-slate-200'],
+                                        'diajukan' => ['label' => 'Judul: Menunggu Review Guru', 'class' => 'bg-amber-100 text-amber-800 border-amber-200'],
+                                        'revisi' => ['label' => 'Judul: Perlu Revisi', 'class' => 'bg-rose-100 text-rose-800 border-rose-200'],
+                                        'disetujui' => ['label' => 'Judul: Disetujui (ACC)', 'class' => 'bg-emerald-100 text-emerald-800 border-emerald-200'],
+                                        'belum_mengajukan' => ['label' => 'Belum Mengajukan Judul', 'class' => 'bg-amber-50 text-amber-700 border-amber-200'],
+                                    ][$statusJudul] ?? ['label' => 'Belum Mengajukan Judul', 'class' => 'bg-amber-50 text-amber-700 border-amber-200'];
+                                @endphp
+                                <div class="pt-1 flex flex-wrap items-center gap-3">
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-[11px] font-semibold text-gray-500">Status Judul Saat Ini:</span>
+                                        <span class="px-2 py-0.5 rounded-md text-[11px] font-bold border {{ $statusBadge['class'] }}">
+                                            {{ $statusBadge['label'] }}
+                                        </span>
+                                    </div>
+                                    @if(!$isPembimbingKosong)
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-[11px] font-semibold text-gray-500">Pembimbing Industri:</span>
+                                            <span class="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                                {{ $pembimbingIndustri }}
+                                            </span>
+                                            <button type="button" @click="editingPembimbing = !editingPembimbing"
+                                                class="text-[11px] font-bold text-indigo-600 hover:underline">
+                                                <span x-text="editingPembimbing ? 'Tutup' : 'Ubah'"></span>
+                                            </button>
+                                        </div>
+                                    @endif
+                                </div>
                             </div>
-                            <h3 class="text-lg sm:text-xl font-black text-gray-900 leading-snug">
-                                Anda Terdaftar Sebagai Peserta Prakerin — Segera Susun Laporan!
-                            </h3>
-                            @php
-                                $namaPembimbing = $penempatanPrakerin->guruPembimbing?->nama_guru 
-                                    ?: ($penempatanPrakerin->rombelPkl?->pembimbingInternal?->nama ?? 'Guru Pembimbing Sekolah');
-                            @endphp
-                            <p class="text-xs sm:text-sm text-gray-600 max-w-3xl leading-relaxed">
-                                Anda ditempatkan di <strong class="text-gray-800">{{ $penempatanPrakerin->industri?->nama_industri ?? 'Mitra Industri' }}</strong>
-                                dengan Pembimbing Sekolah <strong class="text-gray-800">{{ $namaPembimbing }}</strong>.
-                                Pastikan Anda segera mengajukan judul laporan dan menyelesaikan tahapan bimbingan bersama guru pembimbing.
-                            </p>
-                            @php
-                                $statusJudul = $penempatanPrakerin->bimbinganLaporan?->status_judul ?? 'belum_mengajukan';
-                                $statusBadge = [
-                                    'draft' => ['label' => 'Judul: Draft', 'class' => 'bg-slate-100 text-slate-700 border-slate-200'],
-                                    'diajukan' => ['label' => 'Judul: Menunggu Review Guru', 'class' => 'bg-amber-100 text-amber-800 border-amber-200'],
-                                    'revisi' => ['label' => 'Judul: Perlu Revisi', 'class' => 'bg-rose-100 text-rose-800 border-rose-200'],
-                                    'disetujui' => ['label' => 'Judul: Disetujui (ACC)', 'class' => 'bg-emerald-100 text-emerald-800 border-emerald-200'],
-                                    'belum_mengajukan' => ['label' => 'Belum Mengajukan Judul', 'class' => 'bg-amber-50 text-amber-700 border-amber-200'],
-                                ][$statusJudul] ?? ['label' => 'Belum Mengajukan Judul', 'class' => 'bg-amber-50 text-amber-700 border-amber-200'];
-                            @endphp
-                            <div class="pt-1 flex items-center gap-2">
-                                <span class="text-[11px] font-semibold text-gray-500">Status Judul Saat Ini:</span>
-                                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold border {{ $statusBadge['class'] }}">
-                                    {{ $statusBadge['label'] }}
-                                </span>
-                            </div>
+                        </div>
+                        <div class="flex-shrink-0 flex items-center">
+                            <a href="{{ route('siswa.bimbingan-laporan.index') }}"
+                                class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 text-white rounded-xl font-bold text-sm transition-all shadow-lg shadow-rose-600/30 active:scale-[0.99] whitespace-nowrap">
+                                <span>Buka Bimbingan Laporan</span>
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                                </svg>
+                            </a>
                         </div>
                     </div>
-                    <div class="flex-shrink-0 flex items-center">
-                        <a href="{{ route('siswa.bimbingan-laporan.index') }}"
-                            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 text-white rounded-xl font-bold text-sm transition-all shadow-lg shadow-rose-600/30 active:scale-[0.99] whitespace-nowrap">
-                            <span>Buka Bimbingan Laporan</span>
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                            </svg>
-                        </a>
+
+                    {{-- Area Instruksi & Pengisian Nama Pembimbing Industri oleh Siswa --}}
+                    <div x-show="editingPembimbing" x-cloak
+                        class="rounded-2xl border {{ $isPembimbingKosong ? 'bg-amber-50/90 border-amber-300' : 'bg-slate-50 border-slate-200' }} p-4 sm:p-5 space-y-3">
+                        <div class="flex items-start gap-3">
+                            <div class="w-9 h-9 rounded-xl {{ $isPembimbingKosong ? 'bg-amber-100 text-amber-700' : 'bg-indigo-100 text-indigo-700' }} flex items-center justify-center flex-shrink-0 mt-0.5">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                </svg>
+                            </div>
+                            <div class="flex-1 space-y-1">
+                                <h4 class="text-sm font-black {{ $isPembimbingKosong ? 'text-amber-950' : 'text-gray-900' }}">
+                                    {{ $isPembimbingKosong ? 'Instruksi Penting: Lengkapi Data Pembimbing Industri Anda!' : 'Perbarui Nama Pembimbing Industri' }}
+                                </h4>
+                                <p class="text-xs {{ $isPembimbingKosong ? 'text-amber-900' : 'text-gray-600' }} leading-relaxed">
+                                    Silakan isikan <strong>nama lengkap beserta gelar Pembimbing Industri / Pembimbing Lapangan</strong> di tempat PKL Anda dengan <strong>teliti dan benar</strong> (data ini akan langsung masuk ke daftar Rombel PKL Hubin untuk anggota rombel Anda).
+                                    Sistem akan <strong>otomatis merapikan huruf kapital</strong>, contoh hasil: <span class="font-bold underline">Andi Sujatmiko, S.Kom., Gr</span>.
+                                </p>
+                            </div>
+                        </div>
+
+                        <form action="{{ route('siswa.dashboard.pembimbing-industri') }}" method="POST"
+                            @submit="rawNama = formatNama(rawNama)"
+                            class="flex flex-col sm:flex-row items-stretch sm:items-start gap-3 pt-1">
+                            @csrf
+                            <div class="flex-1 space-y-1.5">
+                                <input type="text"
+                                    name="nama_pembimbing_industri"
+                                    x-model="rawNama"
+                                    @blur="rawNama = formatNama(rawNama)"
+                                    required
+                                    placeholder="Contoh: Andi Sujatmiko, S.Kom., Gr"
+                                    class="w-full rounded-xl border-gray-300 bg-white text-sm font-semibold text-gray-900 focus:border-indigo-500 focus:ring-indigo-500 shadow-sm">
+                                <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                                    <span class="text-gray-600" x-show="rawNama.trim().length > 0">
+                                        Hasil Format Otomatis: <strong class="text-indigo-700" x-text="formatNama(rawNama)"></strong>
+                                    </span>
+                                    @error('nama_pembimbing_industri')
+                                        <span class="text-red-600 font-bold">{{ $message }}</span>
+                                    @enderror
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <button type="submit"
+                                    class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-xs uppercase tracking-wider transition shadow-sm whitespace-nowrap">
+                                    Simpan Pembimbing Industri
+                                </button>
+                                @if(!$isPembimbingKosong)
+                                    <button type="button" @click="editingPembimbing = false"
+                                        class="px-4 py-2.5 bg-white border border-gray-300 hover:bg-gray-100 text-gray-700 rounded-xl font-bold text-xs transition">
+                                        Batal
+                                    </button>
+                                @endif
+                            </div>
+                        </form>
                     </div>
                 </div>
             </div>
