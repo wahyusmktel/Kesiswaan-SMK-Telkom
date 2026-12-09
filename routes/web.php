@@ -269,8 +269,9 @@ Route::prefix('osis')->group(function () {
     Route::get('/live-count-alias', [OsisPublicController::class, 'liveCount'])->name('osis.live-count');
     Route::get('/api/live-count-data', [OsisPublicController::class, 'liveCountData'])->name('api.osis.live-count-data');
 
-    // Bilik Suara E-Voting (Barcode Scanner Access)
+    // Bilik Suara E-Voting (Barcode Scanner Access - Wajib Registrasi PC)
     Route::get('/bilik-suara', [PilketosBoothController::class, 'index'])->name('pilketos.booth');
+    Route::post('/bilik-suara/register', [PilketosBoothController::class, 'registerDevice'])->name('pilketos.booth.register');
     Route::post('/bilik-suara/scan', [PilketosBoothController::class, 'scanBarcode'])->name('pilketos.booth.scan');
     Route::post('/bilik-suara/submit', [PilketosBoothController::class, 'submitBallot'])->name('pilketos.booth.submit');
     Route::post('/bilik-suara/cancel', [PilketosBoothController::class, 'cancelSession'])->name('pilketos.booth.cancel');
@@ -321,6 +322,15 @@ Route::middleware(['auth', 'role:OSIS|Super Admin|Waka Kesiswaan'])->prefix('pan
     Route::get('/pilketos/rekapitulasi/berita-acara', [PilketosRekapitulasiController::class, 'printBeritaAcara'])->name('pilketos.rekapitulasi.berita-acara');
     Route::post('/pilketos/rekapitulasi/reset-votes', [PilketosRekapitulasiController::class, 'resetVotes'])->name('pilketos.rekapitulasi.reset-votes');
     Route::post('/pilketos/rekapitulasi/reset', [PilketosRekapitulasiController::class, 'resetVotes'])->name('pilketos.rekapitulasi.reset');
+
+    // Pilketos: Manajemen Bilik Suara & Akses PC
+    Route::get('/pilketos/bilik', [\App\Http\Controllers\Osis\PilketosBilikController::class, 'index'])->name('pilketos.bilik.index');
+    Route::post('/pilketos/bilik', [\App\Http\Controllers\Osis\PilketosBilikController::class, 'store'])->name('pilketos.bilik.store');
+    Route::post('/pilketos/bilik/generate-batch', [\App\Http\Controllers\Osis\PilketosBilikController::class, 'generateBatch'])->name('pilketos.bilik.generate-batch');
+    Route::patch('/pilketos/bilik/{bilik}/revoke', [\App\Http\Controllers\Osis\PilketosBilikController::class, 'revoke'])->name('pilketos.bilik.revoke');
+    Route::patch('/pilketos/bilik/{bilik}/activate', [\App\Http\Controllers\Osis\PilketosBilikController::class, 'activate'])->name('pilketos.bilik.activate');
+    Route::patch('/pilketos/bilik/{bilik}/reset-device', [\App\Http\Controllers\Osis\PilketosBilikController::class, 'resetDevice'])->name('pilketos.bilik.reset-device');
+    Route::delete('/pilketos/bilik/{bilik}', [\App\Http\Controllers\Osis\PilketosBilikController::class, 'destroy'])->name('pilketos.bilik.destroy');
 });
 // Happiness Meter (Public API)
 Route::prefix('api/happiness')->name('happiness.')->group(function () {

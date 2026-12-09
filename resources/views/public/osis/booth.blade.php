@@ -63,20 +63,23 @@
             </div>
         </div>
 
-        <div class="flex items-center gap-4">
-            <!-- Pilihan Nomor Bilik (Bisa diubah panitia) -->
-            <div class="flex items-center gap-2 bg-slate-900 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-slate-300">
-                <span>Posisi:</span>
-                <select x-model="currentBilik" @change="saveBilik()" class="bg-transparent border-none text-white font-bold text-xs focus:ring-0 cursor-pointer pr-6">
-                    <option value="Bilik 1" class="bg-slate-900">Bilik 1</option>
-                    <option value="Bilik 2" class="bg-slate-900">Bilik 2</option>
-                    <option value="Bilik 3" class="bg-slate-900">Bilik 3</option>
-                    <option value="Bilik 4" class="bg-slate-900">Bilik 4</option>
-                    <option value="Bilik 5" class="bg-slate-900">Bilik 5</option>
-                </select>
-            </div>
+        <div class="flex items-center gap-3">
+            <!-- Status Bilik Terkunci -->
+            <template x-if="isRegistered">
+                <div class="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-3.5 py-1.5 text-xs text-emerald-300 font-bold">
+                    <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                    <span x-text="currentBilik"></span>
+                    <span class="text-[10px] uppercase tracking-wider text-emerald-400/80">(Terkunci)</span>
+                </div>
+            </template>
 
-            <a href="{{ route('public.osis.live-count') }}" target="_blank" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/20 flex items-center gap-1.5">
+            <button type="button" x-show="isRegistered" x-cloak @click="toggleFullscreen()"
+                class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white/5 hover:bg-white/15 border border-white/10 text-slate-300 flex items-center gap-1.5 transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+                <span x-text="isFullscreen ? 'Keluar Fullscreen' : 'Fullscreen'"></span>
+            </button>
+
+            <a x-show="isRegistered" href="{{ route('public.osis.live-count') }}" target="_blank" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/20 flex items-center gap-1.5">
                 <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
                 Live Count ↗
             </a>
@@ -86,8 +89,58 @@
     <!-- CONTENT AREA -->
     <main class="flex-1 flex flex-col justify-center items-center px-4 sm:px-6 py-8 relative">
 
+        <!-- 0. GERBANG REGISTRASI PERANGKAT BILIK (TERKUNCI SEBELUM KODE VALID) -->
+        <div x-show="!isRegistered" x-cloak class="w-full max-w-lg text-center space-y-6 animate-fadeIn">
+            <div class="glass-card rounded-3xl p-8 border border-rose-500/30 shadow-2xl space-y-6">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                    </svg>
+                </div>
+
+                <div class="space-y-2">
+                    <span class="inline-block px-3 py-1 rounded-full bg-rose-500/15 border border-rose-500/30 text-[11px] font-black uppercase tracking-widest text-rose-400">
+                        Perangkat Belum Terdaftar
+                    </span>
+                    <h2 class="font-outfit font-black text-2xl sm:text-3xl text-white tracking-tight">
+                        Registrasi PC Bilik Suara
+                    </h2>
+                    <p class="text-slate-400 text-xs sm:text-sm leading-relaxed">
+                        Halaman bilik suara terkunci untuk keamanan pemilihan. Masukkan <strong class="text-white">Kode Registrasi Bilik</strong> dari Panel Admin OSIS untuk mengaktifkan perangkat ini dan masuk ke mode Fullscreen.
+                    </p>
+                </div>
+
+                <div x-show="regError" x-cloak class="p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-bold" x-text="regError"></div>
+
+                <form @submit.prevent="registerDevice()" class="space-y-4">
+                    <input type="text"
+                           x-ref="regInput"
+                           x-model="regCode"
+                           @input="regCode = regCode.toUpperCase()"
+                           placeholder="Contoh: BLK-XXXXX"
+                           required
+                           autocomplete="off"
+                           class="w-full bg-slate-900/90 border-2 border-white/15 focus:border-rose-500 rounded-2xl py-4 px-5 text-center font-mono-num text-xl text-white tracking-widest uppercase placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-rose-500/20 shadow-xl transition-all">
+
+                    <button type="submit"
+                            :disabled="regLoading"
+                            class="w-full py-3.5 px-6 rounded-xl gradient-red text-white text-xs font-black uppercase tracking-wider hover:brightness-110 shadow-lg shadow-red-500/25 transition-all flex items-center justify-center gap-2 disabled:opacity-50">
+                        <span x-show="!regLoading">🔒 Registrasi &amp; Kunci PC (Fullscreen)</span>
+                        <span x-show="regLoading" class="flex items-center gap-2">
+                            <svg class="w-4 h-4 animate-spin text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
+                            Memvalidasi Kode...
+                        </span>
+                    </button>
+                </form>
+
+                <p class="text-[11px] text-slate-500">
+                    Kelola kode registrasi &amp; cabut akses di menu <strong class="text-slate-400">Panel OSIS &rarr; Akses Bilik Suara</strong>.
+                </p>
+            </div>
+        </div>
+
         <!-- 1. STANDBY SCREEN (MENUNGGU SCAN BARCODE FISIK) -->
-        <div x-show="viewState === 'standby'" class="w-full max-w-2xl text-center space-y-8 animate-fadeIn">
+        <div x-show="isRegistered && viewState === 'standby'" class="w-full max-w-2xl text-center space-y-8 animate-fadeIn">
             <!-- Laser Barcode Box Graphic -->
             <div class="w-72 h-44 mx-auto rounded-3xl border-2 border-dashed border-rose-500/40 relative overflow-hidden flex flex-col items-center justify-center p-6 bg-rose-950/10 shadow-2xl shadow-rose-950/50">
                 <div class="absolute inset-x-0 h-10 scanner-laser"></div>
@@ -134,7 +187,7 @@
         </div>
 
         <!-- 2. VOTING SCREEN (SURAT SUARA DIGITAL) -->
-        <div x-show="viewState === 'voting'" class="w-full max-w-6xl space-y-8 animate-fadeIn">
+        <div x-show="isRegistered && viewState === 'voting'" class="w-full max-w-6xl space-y-8 animate-fadeIn">
             
             <!-- Voter Identity Card (Bar Atas) -->
             <div class="glass-card p-6 rounded-3xl border-rose-500/30 flex flex-col md:flex-row items-center justify-between gap-6 bg-gradient-to-r from-rose-950/20 to-slate-900/40">
@@ -210,7 +263,7 @@
         </div>
 
         <!-- 3. SUCCESS SCREEN (SUARA SAH TERCATAT) -->
-        <div x-show="viewState === 'success'" class="w-full max-w-lg text-center space-y-6 animate-fadeIn">
+        <div x-show="isRegistered && viewState === 'success'" class="w-full max-w-lg text-center space-y-6 animate-fadeIn">
             <div class="w-28 h-28 mx-auto rounded-full bg-emerald-500/20 border-2 border-emerald-500 text-emerald-400 flex items-center justify-center shadow-2xl shadow-emerald-500/30">
                 <svg class="w-14 h-14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
             </div>
@@ -303,8 +356,14 @@
     <script>
         function votingBoothApp() {
             return {
+                isRegistered: {{ $isRegistered ? 'true' : 'false' }},
+                regCode: '',
+                regLoading: false,
+                regError: '',
+                isFullscreen: false,
+
                 viewState: 'standby', // standby, voting, success
-                currentBilik: localStorage.getItem('pilketos_bilik') || 'Bilik 1',
+                currentBilik: @js($bilikId),
                 barcodeCode: '',
                 isLoading: false,
                 isSubmitting: false,
@@ -326,14 +385,83 @@
                 countdownTimer: null,
 
                 initApp() {
+                    document.addEventListener('fullscreenchange', () => {
+                        this.isFullscreen = Boolean(document.fullscreenElement);
+                    });
                     this.focusBarcodeInput();
                 },
 
-                saveBilik() {
-                    localStorage.setItem('pilketos_bilik', this.currentBilik);
+                enterFullscreen() {
+                    try {
+                        const el = document.documentElement;
+                        if (!document.fullscreenElement && el.requestFullscreen) {
+                            el.requestFullscreen().catch(() => {});
+                        }
+                    } catch (e) {}
+                },
+
+                toggleFullscreen() {
+                    try {
+                        if (!document.fullscreenElement) {
+                            this.enterFullscreen();
+                        } else if (document.exitFullscreen) {
+                            document.exitFullscreen().catch(() => {});
+                        }
+                    } catch (e) {}
+                },
+
+                async registerDevice() {
+                    const code = this.regCode.trim().toUpperCase();
+                    if (!code) return;
+
+                    this.regLoading = true;
+                    this.regError = '';
+                    this.enterFullscreen();
+
+                    try {
+                        const res = await fetch('{{ route("pilketos.booth.register") }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                                'Accept': 'application/json'
+                            },
+                            body: JSON.stringify({ kode_registrasi: code })
+                        });
+
+                        const data = await res.json();
+                        this.regLoading = false;
+
+                        if (res.ok && data.status === 'success') {
+                            this.playBeep('success');
+                            this.currentBilik = data.bilik?.nama_bilik || 'Bilik 1';
+                            if (Array.isArray(data.kandidats)) {
+                                this.kandidats = data.kandidats;
+                            }
+                            this.isRegistered = true;
+                            this.regCode = '';
+                            this.resetToStandby();
+                        } else {
+                            this.playBeep('error');
+                            this.regError = data.message || 'Kode registrasi tidak valid.';
+                        }
+                    } catch (e) {
+                        this.regLoading = false;
+                        this.playBeep('error');
+                        this.regError = 'Gagal terhubung ke server saat registrasi bilik.';
+                    }
                 },
 
                 focusBarcodeInput() {
+                    if (!this.isRegistered) {
+                        if (this.$refs.regInput) {
+                            this.$nextTick(() => this.$refs.regInput.focus());
+                        }
+                        return;
+                    }
+                    if (!document.fullscreenElement && this.viewState === 'standby') {
+                        this.enterFullscreen();
+                    }
                     if (this.viewState === 'standby' && this.$refs.barcodeInput) {
                         this.$nextTick(() => {
                             this.$refs.barcodeInput.focus();
@@ -400,6 +528,12 @@
                             }
                             this.barcodeCode = '';
                             this.viewState = 'voting';
+                        } else if (res.status === 403 && data.status === 'device_revoked') {
+                            this.playBeep('error');
+                            this.isRegistered = false;
+                            this.viewState = 'standby';
+                            this.regError = data.message || 'Akses perangkat telah dicabut.';
+                            this.barcodeCode = '';
                         } else {
                             this.playBeep('error');
                             this.errorMessage = data.message || 'Barcode tidak valid.';
@@ -447,6 +581,11 @@
                             this.playBeep('success');
                             this.viewState = 'success';
                             this.startSuccessCountdown();
+                        } else if (res.status === 403 && data.status === 'device_revoked') {
+                            this.playBeep('error');
+                            this.isRegistered = false;
+                            this.viewState = 'standby';
+                            this.regError = data.message || 'Akses perangkat telah dicabut.';
                         } else {
                             this.playBeep('error');
                             this.errorMessage = data.message || 'Gagal merekam suara.';

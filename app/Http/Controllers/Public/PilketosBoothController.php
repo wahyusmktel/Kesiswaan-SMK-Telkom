@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
 use App\Models\AppSetting;
+use App\Models\PilketosBilik;
 use App\Models\PilketosDpt;
 use App\Models\PilketosKandidat;
 use App\Models\PilketosPeriode;
@@ -16,6 +17,21 @@ use Illuminate\View\View;
 
 class PilketosBoothController extends Controller
 {
+    private const DEVICE_COOKIE_NAME = 'pilketos_booth_device';
+
+    private function resolveRegisteredBilik(Request $request): ?PilketosBilik
+    {
+        $token = $request->cookie(self::DEVICE_COOKIE_NAME);
+        if (!$token) {
+            return null;
+        }
+
+        return PilketosBilik::where('device_token', $token)
+            ->where('is_registered', true)
+            ->where('is_active', true)
+            ->first();
+    }
+
     /**
      * Tampilan Layar Bilik Suara Elektronik (E-Voting Booth)
      */
@@ -24,11 +40,17 @@ class PilketosBoothController extends Controller
         $appSetting = AppSetting::first();
         $pilketos = PilketosPeriode::active() ?? PilketosPeriode::latest()->first();
 
-        $bilikId = $request->query('bilik', 'Bilik 1');
+        $registeredBilik = $this->resolveRegisteredBilik($request);
+        $isRegistered = $registeredBilik !== null;
+        $bilikId = $registeredBilik?->nama_bilik ?? 'Belum Teregistrasi';
+
+        if ($registeredBilik) {
+            $registeredBilik->update(['last_seen_at' => now()]);
+        }
 
         $kandidats = collect();
         $kandidatsJson = [];
-        if ($pilketos) {
+        if ($isRegistered && $pilketos) {
             $kandidats = $pilketos->kandidats;
             $kandidatsJson = $kandidats->map(function ($k) {
                 return [
@@ -50,6 +72,8 @@ class PilketosBoothController extends Controller
         return view('public.osis.booth', compact(
             'appSetting',
             'pilketos',
+            'isRegistered',
+            'registeredBilik',
             'bilikId',
             'kandidats',
             'kandidatsJson'
@@ -57,17 +81,111 @@ class PilketosBoothController extends Controller
     }
 
     /**
+     * Registrasi dan Kunci PC Pemilihan menggunakan Kode Registrasi Bilik
+     */
+    public function registerDevice(Request $request): JsonResponse
+    {
+        $request->validate([
+            'kode_registrasi' => 'required|string|max:32',
+        ], [
+            'kode_registrasi.required' => 'Kode registrasi bilik wajib diisi.',
+        ]);
+
+        $kode = strtoupper(trim($request->kode_registrasi));
+        $bilik = PilketosBilik::where('kode_registrasi', $kode)->first();
+
+        if (!$bilik) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Kode registrasi bilik tidak valid atau tidak ditemukan.',
+            ], 404);
+        }
+
+        if (!$bilik->is_active) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Akses untuk kode registrasi ini telah dinonaktifkan / dicabut oleh panitia.',
+            ], 403);
+        }
+
+        if ($bilik->is_registered) {
+            return response()->json([
+                'status' => 'error',
+                'message' => "Kode {$kode} ({$bilik->nama_bilik}) sudah terkunci pada perangkat lain. Hubungi admin OSIS untuk reset perangkat jika ingin memindahkan PC.",
+            ], 409);
+        }
+
+        $token = Str::random(64);
+        $bilik->update([
+            'device_token' => $token,
+            'is_registered' => true,
+            'registered_at' => now(),
+            'last_seen_at' => now(),
+            'registered_ip' => $request->ip(),
+            'user_agent' => Str::limit((string) $request->userAgent(), 250),
+        ]);
+
+        $cookie = cookie(
+            self::DEVICE_COOKIE_NAME,
+            $token,
+            60 * 24 * 7, // 7 hari
+            '/',
+            null,
+            $request->isSecure(),
+            true, // HttpOnly
+            false,
+            'lax'
+        );
+
+        $pilketos = PilketosPeriode::active() ?? PilketosPeriode::latest()->first();
+        $kandidats = $pilketos ? $pilketos->kandidats->map(function ($k) {
+            return [
+                'id' => $k->id,
+                'nomor_urut' => $k->nomor_urut,
+                'nama_ketua' => $k->nama_ketua,
+                'nama_wakil' => $k->nama_wakil,
+                'kelas_ketua' => $k->kelas_ketua,
+                'kelas_wakil' => $k->kelas_wakil,
+                'tagline' => $k->tagline,
+                'visi' => $k->visi,
+                'misi' => $k->misi,
+                'program_unggulan' => $k->program_unggulan,
+                'foto_paslon' => $k->foto_paslon_url,
+            ];
+        })->values()->toArray() : [];
+
+        return response()->json([
+            'status' => 'success',
+            'message' => "Perangkat berhasil dikunci sebagai {$bilik->nama_bilik}.",
+            'bilik' => [
+                'id' => $bilik->id,
+                'nama_bilik' => $bilik->nama_bilik,
+                'urutan' => $bilik->urutan,
+            ],
+            'kandidats' => $kandidats,
+        ])->withCookie($cookie);
+    }
+
+    /**
      * Verifikasi Scan Barcode Fisik Pemilih di Bilik Suara
      */
     public function scanBarcode(Request $request): JsonResponse
     {
+        $registeredBilik = $this->resolveRegisteredBilik($request);
+        if (!$registeredBilik) {
+            return response()->json([
+                'status' => 'device_revoked',
+                'message' => 'Perangkat ini belum teregistrasi atau aksesnya telah dicabut oleh admin.',
+            ], 403);
+        }
+        $registeredBilik->update(['last_seen_at' => now()]);
+
         $request->validate([
             'barcode' => 'required|string|max:100',
-            'bilik_id' => 'nullable|string|max:50',
         ]);
 
         $barcodeInput = trim($request->barcode);
-        $bilikId = $request->bilik_id ?: 'Bilik 1';
+        $bilikId = $registeredBilik->nama_bilik;
 
         $pilketos = PilketosPeriode::active() ?? PilketosPeriode::latest()->first();
         if (!$pilketos) {
@@ -166,11 +284,19 @@ class PilketosBoothController extends Controller
      */
     public function submitBallot(Request $request): JsonResponse
     {
+        $registeredBilik = $this->resolveRegisteredBilik($request);
+        if (!$registeredBilik) {
+            return response()->json([
+                'status' => 'device_revoked',
+                'message' => 'Perangkat ini belum teregistrasi atau aksesnya telah dicabut oleh admin.',
+            ], 403);
+        }
+        $registeredBilik->update(['last_seen_at' => now()]);
+
         $request->validate([
             'session_token' => 'required|string',
             'voter_id' => 'required|integer',
             'kandidat_id' => 'required|integer',
-            'bilik_id' => 'nullable|string|max:50',
         ]);
 
         $sessionToken = session('pilketos_session_token');
@@ -202,7 +328,7 @@ class PilketosBoothController extends Controller
             ], 404);
         }
 
-        $bilikId = $request->bilik_id ?: (session('pilketos_bilik_id') ?: 'Bilik 1');
+        $bilikId = $registeredBilik->nama_bilik;
 
         return DB::transaction(function () use ($request, $pilketos, $kandidat, $bilikId) {
             $dpt = PilketosDpt::where('id', $request->voter_id)

@@ -451,6 +451,7 @@
             <a href="{{ route('osis.pilketos.kandidat.index') }}" class="submenu-item {{ request()->routeIs('osis.pilketos.kandidat.*') ? 'submenu-item-active' : '' }}"><span class="submenu-dot"></span>Kandidat Paslon</a>
             <a href="{{ route('osis.pilketos.dpt.index') }}" class="submenu-item {{ request()->routeIs('osis.pilketos.dpt.*') ? 'submenu-item-active' : '' }}"><span class="submenu-dot"></span>DPT & Kartu Barcode</a>
             <a href="{{ route('osis.pilketos.rekapitulasi.index') }}" class="submenu-item {{ request()->routeIs('osis.pilketos.rekapitulasi.*') ? 'submenu-item-active' : '' }}"><span class="submenu-dot"></span>Hasil Rekapitulasi</a>
+            <a href="{{ route('osis.pilketos.bilik.index') }}" class="submenu-item {{ request()->routeIs('osis.pilketos.bilik.*') ? 'submenu-item-active' : '' }}"><span class="submenu-dot"></span>Akses Bilik Suara</a>
             <a href="{{ route('pilketos.booth') }}" target="_blank" class="submenu-item text-amber-300 font-bold"><span class="submenu-dot bg-amber-400"></span>Buka Bilik Suara ↗</a>
             <a href="{{ route('public.osis.live-count') }}" target="_blank" class="submenu-item text-cyan-300 font-bold"><span class="submenu-dot bg-cyan-400"></span>Layar Live Count ↗</a>
         </div>
@@ -464,6 +465,7 @@
             <a href="{{ route('osis.pilketos.kandidat.index') }}" class="submenu-item {{ request()->routeIs('osis.pilketos.kandidat.*') ? 'submenu-item-active' : '' }}">Kandidat Paslon</a>
             <a href="{{ route('osis.pilketos.dpt.index') }}" class="submenu-item {{ request()->routeIs('osis.pilketos.dpt.*') ? 'submenu-item-active' : '' }}">DPT & Kartu Barcode</a>
             <a href="{{ route('osis.pilketos.rekapitulasi.index') }}" class="submenu-item {{ request()->routeIs('osis.pilketos.rekapitulasi.*') ? 'submenu-item-active' : '' }}">Hasil Rekapitulasi</a>
+            <a href="{{ route('osis.pilketos.bilik.index') }}" class="submenu-item {{ request()->routeIs('osis.pilketos.bilik.*') ? 'submenu-item-active' : '' }}">Akses Bilik Suara</a>
             <a href="{{ route('pilketos.booth') }}" target="_blank" class="submenu-item text-amber-300 font-bold">Buka Bilik Suara ↗</a>
             <a href="{{ route('public.osis.live-count') }}" target="_blank" class="submenu-item text-cyan-300 font-bold">Layar Live Count ↗</a>
         </div>
@@ -2743,6 +2745,7 @@
             <a href="{{ route('osis.pilketos.kandidat.index') }}" class="submenu-item {{ request()->routeIs('osis.pilketos.kandidat.*') ? 'submenu-item-active' : '' }}"><span class="submenu-dot"></span>Calon Kandidat</a>
             <a href="{{ route('osis.pilketos.dpt.index') }}" class="submenu-item {{ request()->routeIs('osis.pilketos.dpt.*') ? 'submenu-item-active' : '' }}"><span class="submenu-dot"></span>DPT & Kartu Barcode</a>
             <a href="{{ route('osis.pilketos.rekapitulasi.index') }}" class="submenu-item {{ request()->routeIs('osis.pilketos.rekapitulasi.*') ? 'submenu-item-active' : '' }}"><span class="submenu-dot"></span>Hasil Rekapitulasi</a>
+            <a href="{{ route('osis.pilketos.bilik.index') }}" class="submenu-item {{ request()->routeIs('osis.pilketos.bilik.*') ? 'submenu-item-active' : '' }}"><span class="submenu-dot"></span>Akses Bilik Suara</a>
             <a href="{{ route('pilketos.booth') }}" target="_blank" class="submenu-item text-amber-300 font-bold"><span class="submenu-dot bg-amber-400"></span>Buka Bilik Suara ↗</a>
             <a href="{{ route('public.osis.live-count') }}" target="_blank" class="submenu-item text-cyan-300 font-bold"><span class="submenu-dot bg-cyan-400"></span>Layar Live Count ↗</a>
         </div>
@@ -2752,6 +2755,7 @@
             <a href="{{ route('osis.pilketos.kandidat.index') }}" class="submenu-item {{ request()->routeIs('osis.pilketos.kandidat.*') ? 'submenu-item-active' : '' }}">Calon Kandidat</a>
             <a href="{{ route('osis.pilketos.dpt.index') }}" class="submenu-item {{ request()->routeIs('osis.pilketos.dpt.*') ? 'submenu-item-active' : '' }}">DPT & Kartu Barcode</a>
             <a href="{{ route('osis.pilketos.rekapitulasi.index') }}" class="submenu-item {{ request()->routeIs('osis.pilketos.rekapitulasi.*') ? 'submenu-item-active' : '' }}">Hasil Rekapitulasi</a>
+            <a href="{{ route('osis.pilketos.bilik.index') }}" class="submenu-item {{ request()->routeIs('osis.pilketos.bilik.*') ? 'submenu-item-active' : '' }}">Akses Bilik Suara</a>
             <a href="{{ route('pilketos.booth') }}" target="_blank" class="submenu-item text-amber-300 font-bold">Buka Bilik Suara ↗</a>
             <a href="{{ route('public.osis.live-count') }}" target="_blank" class="submenu-item text-cyan-300 font-bold">Layar Live Count ↗</a>
         </div>
@@ -4163,6 +4167,7 @@
             <a href="{{ route('osis.pilketos.kandidat.index') }}" class="submenu-item {{ request()->routeIs('osis.pilketos.kandidat.*') ? 'submenu-item-active' : '' }}"><span class="submenu-dot"></span>Calon Kandidat</a>
             <a href="{{ route('osis.pilketos.dpt.index') }}" class="submenu-item {{ request()->routeIs('osis.pilketos.dpt.*') ? 'submenu-item-active' : '' }}"><span class="submenu-dot"></span>DPT & Kartu Barcode</a>
             <a href="{{ route('osis.pilketos.rekapitulasi.index') }}" class="submenu-item {{ request()->routeIs('osis.pilketos.rekapitulasi.*') ? 'submenu-item-active' : '' }}"><span class="submenu-dot"></span>Hasil Rekapitulasi</a>
+            <a href="{{ route('osis.pilketos.bilik.index') }}" class="submenu-item {{ request()->routeIs('osis.pilketos.bilik.*') ? 'submenu-item-active' : '' }}"><span class="submenu-dot"></span>Akses Bilik Suara</a>
             <a href="{{ route('pilketos.booth') }}" target="_blank" class="submenu-item text-amber-300 font-bold"><span class="submenu-dot bg-amber-400"></span>Buka Bilik Suara ↗</a>
             <a href="{{ route('public.osis.live-count') }}" target="_blank" class="submenu-item text-cyan-300 font-bold"><span class="submenu-dot bg-cyan-400"></span>Layar Live Count ↗</a>
         </div>
@@ -4172,6 +4177,7 @@
             <a href="{{ route('osis.pilketos.kandidat.index') }}" class="submenu-item {{ request()->routeIs('osis.pilketos.kandidat.*') ? 'submenu-item-active' : '' }}">Calon Kandidat</a>
             <a href="{{ route('osis.pilketos.dpt.index') }}" class="submenu-item {{ request()->routeIs('osis.pilketos.dpt.*') ? 'submenu-item-active' : '' }}">DPT & Kartu Barcode</a>
             <a href="{{ route('osis.pilketos.rekapitulasi.index') }}" class="submenu-item {{ request()->routeIs('osis.pilketos.rekapitulasi.*') ? 'submenu-item-active' : '' }}">Hasil Rekapitulasi</a>
+            <a href="{{ route('osis.pilketos.bilik.index') }}" class="submenu-item {{ request()->routeIs('osis.pilketos.bilik.*') ? 'submenu-item-active' : '' }}">Akses Bilik Suara</a>
             <a href="{{ route('pilketos.booth') }}" target="_blank" class="submenu-item text-amber-300 font-bold">Buka Bilik Suara ↗</a>
             <a href="{{ route('public.osis.live-count') }}" target="_blank" class="submenu-item text-cyan-300 font-bold">Layar Live Count ↗</a>
         </div>
