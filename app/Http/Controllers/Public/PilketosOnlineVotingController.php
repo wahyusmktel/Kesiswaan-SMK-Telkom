@@ -23,8 +23,8 @@ class PilketosOnlineVotingController extends Controller
     public function index(): View
     {
         $appSetting = AppSetting::first();
-        $pilketos = PilketosPeriode::with(['kandidats' => fn ($q) => $q->orderBy('nomor_urut')])
-            ->active() ?? PilketosPeriode::with(['kandidats' => fn ($q) => $q->orderBy('nomor_urut')])->latest()->first();
+        $pilketos = PilketosPeriode::active() ?? PilketosPeriode::latest()->first();
+        $pilketos?->load(['kandidats' => fn ($q) => $q->orderBy('nomor_urut')]);
 
         $onlineAvailable = $pilketos
             && $pilketos->status === 'voting_berlangsung'
@@ -58,8 +58,7 @@ class PilketosOnlineVotingController extends Controller
 
     public function verify(Request $request): JsonResponse
     {
-        $pilketos = PilketosPeriode::with(['kandidats' => fn ($q) => $q->orderBy('nomor_urut')])
-            ->active() ?? PilketosPeriode::with(['kandidats' => fn ($q) => $q->orderBy('nomor_urut')])->latest()->first();
+        $pilketos = PilketosPeriode::active() ?? PilketosPeriode::latest()->first();
 
         if (!$pilketos || $pilketos->status !== 'voting_berlangsung' || !$pilketos->online_voting_enabled) {
             return response()->json([
