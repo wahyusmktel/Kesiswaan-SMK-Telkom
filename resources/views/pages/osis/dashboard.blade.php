@@ -1,29 +1,40 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <div>
-                <h2 class="font-bold text-2xl text-gray-800 leading-tight">Dashboard Pengurus OSIS</h2>
-                <p class="text-xs text-gray-500 mt-1">Pusat Pengelolaan Halaman Khusus OSIS &amp; E-Voting Pemilihan Ketua OSIS</p>
-            </div>
-            <div class="flex items-center gap-3">
-                <a href="{{ route('public.osis.index') }}" target="_blank" class="px-4 py-2 bg-white border border-gray-300 rounded-xl text-xs font-bold text-gray-700 hover:bg-gray-50 shadow-sm flex items-center gap-1.5 transition-colors">
-                    <span>Lihat Web Publik OSIS</span>
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-                </a>
-                <a href="{{ route('osis.pilketos.bilik.index') }}" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 rounded-xl text-xs font-bold text-white shadow-sm flex items-center gap-1.5 transition-colors">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-                    <span>Kelola Akses Bilik</span>
-                </a>
-                <a href="{{ route('pilketos.booth') }}" target="_blank" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 rounded-xl text-xs font-bold text-white shadow-sm flex items-center gap-1.5 transition-colors">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
-                    <span>Buka Bilik Suara</span>
-                </a>
-            </div>
+        <div>
+            <h2 class="font-bold text-lg text-gray-800 leading-tight">Dashboard Pengurus OSIS</h2>
+            <p class="text-xs text-gray-500">Pusat Pengelolaan Halaman Khusus OSIS &amp; E-Voting Pemilihan Ketua OSIS</p>
         </div>
     </x-slot>
 
     <div class="py-6 w-full">
-        <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6">
+        <div class="w-full px-4 sm:px-6 lg:px-8 space-y-5">
+
+            <!-- Action Toolbar -->
+            <div class="bg-white rounded-xl border border-gray-200/80 px-4 py-3 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-md bg-rose-50 text-rose-700 border border-rose-200/70 text-[11px] font-bold">
+                        {{ $activePeriode?->nama_periode ?? 'Panel OSIS' }}
+                    </span>
+                    <span class="text-xs text-gray-500 hidden md:inline">Akses cepat web publik &amp; bilik suara Pilketos</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <a href="{{ route('public.osis.index') }}" target="_blank"
+                       class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 text-xs font-semibold transition-colors">
+                        <span>Lihat Web Publik OSIS</span>
+                        <svg class="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                    </a>
+                    <a href="{{ route('osis.pilketos.bilik.index') }}"
+                       class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-slate-900 hover:bg-slate-800 text-white border border-slate-900 text-xs font-semibold shadow-sm transition-colors">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                        <span>Kelola Akses Bilik</span>
+                    </a>
+                    <a href="{{ route('pilketos.booth') }}" target="_blank"
+                       class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-rose-600 hover:bg-rose-700 text-white border border-rose-600 text-xs font-semibold shadow-sm transition-colors">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+                        <span>Buka Bilik Suara</span>
+                    </a>
+                </div>
+            </div>
 
             <!-- Banner Sambutan OSIS -->
             <div class="relative overflow-hidden bg-gradient-to-r from-red-600 via-rose-600 to-slate-900 rounded-3xl p-8 text-white shadow-xl">

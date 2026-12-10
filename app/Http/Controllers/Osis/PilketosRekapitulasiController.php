@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Osis;
 
+use App\Exports\PilketosRekapitulasiExport;
 use App\Http\Controllers\Controller;
 use App\Models\AppSetting;
 use App\Models\PilketosDpt;
@@ -11,7 +12,10 @@ use App\Models\PilketosVote;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class PilketosRekapitulasiController extends Controller
 {
@@ -76,6 +80,22 @@ class PilketosRekapitulasiController extends Controller
             'bilikBreakdown',
             'recentVotes'
         ));
+    }
+
+    /**
+     * Export Laporan Rekapitulasi Lengkap ke Excel (.xlsx)
+     */
+    public function exportExcel(): BinaryFileResponse|RedirectResponse
+    {
+        $periode = PilketosPeriode::active() ?? PilketosPeriode::latest()->first();
+        if (!$periode) {
+            return back()->with('error', 'Periode pemilihan tidak ditemukan.');
+        }
+
+        $slug = Str::slug($periode->nama_periode ?? 'pilketos', '_');
+        $fileName = "Rekapitulasi_Pilketos_{$slug}_" . now()->format('Ymd_His') . '.xlsx';
+
+        return Excel::download(new PilketosRekapitulasiExport($periode), $fileName);
     }
 
     /**

@@ -1,47 +1,49 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <div>
-                <h2 class="font-bold text-2xl text-gray-800 leading-tight">Daftar Pengurus OSIS</h2>
-                <p class="text-xs text-gray-500 mt-1">Kelola data pengurus harian (BPH) dan koordinator seksi bidang (Sekbid)</p>
-            </div>
-            <a href="{{ route('osis.pengurus.create') }}" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5 transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                <span>Tambah Pengurus</span>
-            </a>
+        <div>
+            <h2 class="font-bold text-lg text-gray-800 leading-tight">Daftar Pengurus OSIS</h2>
+            <p class="text-xs text-gray-500">Kelola data pengurus harian (BPH) dan koordinator seksi bidang (Sekbid)</p>
         </div>
     </x-slot>
 
     <div class="py-6 w-full">
-        <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6">
+        <div class="w-full px-4 sm:px-6 lg:px-8 space-y-5">
 
             @if(session('success'))
-                <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold flex items-center gap-2">
+                <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold flex items-center gap-2">
                     <svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                     <span>{{ session('success') }}</span>
                 </div>
             @endif
 
-            <!-- Filter & Search -->
-            <div class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
-                <form action="{{ route('osis.pengurus.index') }}" method="GET" class="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+            <!-- Filter, Search & Action Bar -->
+            <div class="bg-white px-4 py-3 rounded-xl border border-gray-200/80 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <form action="{{ route('osis.pengurus.index') }}" method="GET" class="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
                     <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama atau jabatan..."
-                           class="bg-gray-50 border border-gray-200 rounded-xl px-4 py-2 text-xs text-gray-800 focus:bg-white focus:ring-2 focus:ring-rose-500/20">
+                           class="bg-gray-50 border border-gray-200 rounded-md px-3.5 py-2 text-xs text-gray-800 focus:bg-white focus:ring-2 focus:ring-rose-500/20">
 
-                    <select name="sekbid" class="bg-gray-50 border border-gray-200 rounded-xl px-4 py-2 text-xs text-gray-800">
+                    <select name="sekbid" class="bg-gray-50 border border-gray-200 rounded-md px-3.5 py-2 text-xs text-gray-800">
                         <option value="">Semua Sekbid / Divisi</option>
                         @foreach($sekbids as $s)
                             <option value="{{ $s }}" {{ request('sekbid') == $s ? 'selected' : '' }}>{{ $s }}</option>
                         @endforeach
                     </select>
 
-                    <button type="submit" class="px-4 py-2 bg-gray-800 hover:bg-gray-900 text-white rounded-xl text-xs font-bold">
+                    <button type="submit" class="px-3.5 py-2 bg-gray-800 hover:bg-gray-900 text-white rounded-md text-xs font-semibold transition-colors">
                         Filter
                     </button>
                     @if(request()->hasAny(['search', 'sekbid']))
-                        <a href="{{ route('osis.pengurus.index') }}" class="text-xs text-gray-500 hover:text-gray-700 underline">Reset</a>
+                        <a href="{{ route('osis.pengurus.index') }}" class="px-3 py-2 rounded-md bg-gray-100 hover:bg-gray-200 text-xs font-semibold text-gray-600 transition-colors">Reset</a>
                     @endif
                 </form>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    <a href="{{ route('osis.pengurus.create') }}"
+                       class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-rose-600 hover:bg-rose-700 text-white border border-rose-600 text-xs font-semibold shadow-sm transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                        <span>Tambah Pengurus</span>
+                    </a>
+                </div>
             </div>
 
             <!-- Table Pengurus -->

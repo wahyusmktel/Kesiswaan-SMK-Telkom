@@ -1,21 +1,30 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <div>
-                <h2 class="font-bold text-2xl text-gray-800 leading-tight">Pengaturan Periode &amp; Timeline Pilketos</h2>
-                <p class="text-xs text-gray-500 mt-1">Konfigurasi status pemilu dan tahapan jadwal pemilihan calon ketua OSIS</p>
-            </div>
-            <div class="flex items-center gap-2">
-                <a href="{{ route('public.osis.index') }}#pilketos" target="_blank" class="px-4 py-2 bg-white border border-gray-300 rounded-xl text-xs font-bold text-gray-700 hover:bg-gray-50 flex items-center gap-1.5 transition-colors">
-                    <span>Lihat di Web Publik</span>
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-                </a>
-            </div>
+        <div>
+            <h2 class="font-bold text-lg text-gray-800 leading-tight">Pengaturan Periode &amp; Timeline Pilketos</h2>
+            <p class="text-xs text-gray-500">Konfigurasi status pemilu dan tahapan jadwal pemilihan calon ketua OSIS</p>
         </div>
     </x-slot>
 
     <div class="py-6 w-full">
-        <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6">
+        <div class="w-full px-4 sm:px-6 lg:px-8 space-y-5">
+
+            <!-- Action Toolbar -->
+            <div class="bg-white rounded-xl border border-gray-200/80 px-4 py-3 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-md bg-rose-50 text-rose-700 border border-rose-200/70 text-[11px] font-bold">
+                        {{ $periode->nama_periode ?? 'Periode Pilketos' }}
+                    </span>
+                    <span class="text-xs text-gray-500 hidden md:inline">Status &amp; jadwal tahapan pemilihan tampil di halaman publik</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <a href="{{ route('public.osis.index') }}#pilketos" target="_blank"
+                       class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 text-xs font-semibold transition-colors">
+                        <span>Lihat di Web Publik</span>
+                        <svg class="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                    </a>
+                </div>
+            </div>
 
             @if(session('success'))
                 <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold flex items-center gap-2">

@@ -1,19 +1,27 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <div>
-                <h2 class="font-bold text-2xl text-gray-800 leading-tight">Kandidat Calon Ketua OSIS</h2>
-                <p class="text-xs text-gray-500 mt-1">Daftarkan pasangan calon ketua &amp; wakil ketua OSIS dari sumber data siswa</p>
-            </div>
-            <a href="{{ route('osis.pilketos.kandidat.create') }}" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5 transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                <span>Daftarkan Paslon Baru</span>
-            </a>
+        <div>
+            <h2 class="font-bold text-lg text-gray-800 leading-tight">Kandidat Calon Ketua OSIS</h2>
+            <p class="text-xs text-gray-500">Daftarkan pasangan calon ketua &amp; wakil ketua OSIS dari sumber data siswa</p>
         </div>
     </x-slot>
 
     <div class="py-6 w-full">
-        <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6">
+        <div class="w-full px-4 sm:px-6 lg:px-8 space-y-5">
+
+            <!-- Action Toolbar -->
+            <div class="bg-white rounded-xl border border-gray-200/80 px-4 py-3 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="text-xs text-gray-500">
+                    Total <strong class="text-gray-800">{{ $kandidats->count() }}</strong> pasangan calon terdaftar pada periode aktif.
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <a href="{{ route('osis.pilketos.kandidat.create') }}"
+                       class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-rose-600 hover:bg-rose-700 text-white border border-rose-600 text-xs font-semibold shadow-sm transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                        <span>Daftarkan Paslon Baru</span>
+                    </a>
+                </div>
+            </div>
 
             @if(session('success'))
                 <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold flex items-center gap-2">

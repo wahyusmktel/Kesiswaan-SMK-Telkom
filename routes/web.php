@@ -328,6 +328,7 @@ Route::middleware(['auth', 'role:OSIS|Super Admin|Waka Kesiswaan'])->prefix('pan
     Route::get('/pilketos/rekapitulasi', [PilketosRekapitulasiController::class, 'index'])->name('pilketos.rekapitulasi.index');
     Route::get('/pilketos/rekapitulasi/print', [PilketosRekapitulasiController::class, 'printBeritaAcara'])->name('pilketos.rekapitulasi.print');
     Route::get('/pilketos/rekapitulasi/berita-acara', [PilketosRekapitulasiController::class, 'printBeritaAcara'])->name('pilketos.rekapitulasi.berita-acara');
+    Route::get('/pilketos/rekapitulasi/export', [PilketosRekapitulasiController::class, 'exportExcel'])->name('pilketos.rekapitulasi.export');
     Route::post('/pilketos/rekapitulasi/reset-votes', [PilketosRekapitulasiController::class, 'resetVotes'])->name('pilketos.rekapitulasi.reset-votes');
     Route::post('/pilketos/rekapitulasi/reset', [PilketosRekapitulasiController::class, 'resetVotes'])->name('pilketos.rekapitulasi.reset');
 
