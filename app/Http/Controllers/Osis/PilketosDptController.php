@@ -11,6 +11,7 @@ use App\Models\PilketosPeriode;
 use App\Models\Rombel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class PilketosDptController extends Controller
@@ -294,6 +295,60 @@ class PilketosDptController extends Controller
         ]);
 
         return back()->with('success', "Status pemilih {$dpt->nama_pemilih} berhasil di-reset ke 'Belum Memilih'.");
+    }
+
+    /**
+     * Tambah Pemilih Manual (Warga Kantin, Tenaga Kebersihan, Satpam, dll.)
+     */
+    public function storeManual(Request $request): RedirectResponse
+    {
+        $periode = PilketosPeriode::active() ?? PilketosPeriode::latest()->first();
+        if (!$periode) {
+            return back()->with('error', 'Periode pemilihan tidak ditemukan. Aktifkan periode terlebih dahulu.');
+        }
+
+        $validated = $request->validate([
+            'nama_pemilih' => 'required|string|max:255',
+            'kelas' => 'required|string|max:100',
+            'nis' => 'nullable|string|max:50',
+            'jenis_kelamin' => 'nullable|in:L,P',
+        ]);
+
+        $identifier = trim((string) ($validated['nis'] ?? ''));
+        if ($identifier !== '') {
+            $exists = PilketosDpt::where('pilketos_periode_id', $periode->id)
+                ->where('nis', $identifier)
+                ->exists();
+
+            if ($exists) {
+                return back()->with('error', "Nomor identitas {$identifier} sudah terdaftar di DPT periode ini.");
+            }
+        } else {
+            do {
+                $identifier = 'UMUM-' . strtoupper(Str::random(6));
+            } while (
+                PilketosDpt::where('pilketos_periode_id', $periode->id)
+                    ->where('nis', $identifier)
+                    ->exists()
+            );
+        }
+
+        $dpt = PilketosDpt::create([
+            'pilketos_periode_id' => $periode->id,
+            'master_siswa_id' => null,
+            'master_guru_id' => null,
+            'tipe_pemilih' => 'umum',
+            'nama_pemilih' => trim($validated['nama_pemilih']),
+            'nis' => $identifier,
+            'nisn' => null,
+            'kelas' => trim($validated['kelas']),
+            'jenis_kelamin' => $validated['jenis_kelamin'] ?? null,
+            'barcode_token' => PilketosDpt::generateUniqueBarcodeToken(),
+            'status_memilih' => 'belum_memilih',
+        ]);
+
+        return redirect()->route('osis.pilketos.dpt.index')
+            ->with('success', "Berhasil menambahkan {$dpt->nama_pemilih} ({$dpt->kelas}) ke DPT dengan token {$dpt->barcode_token}!");
     }
 
     /**

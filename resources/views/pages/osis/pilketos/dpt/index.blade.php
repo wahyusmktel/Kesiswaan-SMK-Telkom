@@ -5,11 +5,15 @@
                 <h2 class="font-bold text-2xl text-gray-800 leading-tight">Daftar Pemilih Tetap (DPT) &amp; Barcode</h2>
                 <p class="text-xs text-gray-500 mt-1">Kelola data pemilih, generate token barcode unik 1D fisik, dan cetak kartu pemilih</p>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <a href="{{ route('osis.pilketos.dpt.print', request()->query()) }}" target="_blank" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5 transition-colors">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                     <span>Cetak Kartu Berbarcode</span>
                 </a>
+                <button type="button" onclick="document.getElementById('modal-manual-dpt').classList.remove('hidden')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                    <span>Tambah Manual</span>
+                </button>
                 <button type="button" onclick="document.getElementById('modal-generate-dpt').classList.remove('hidden')" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5 transition-colors">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                     <span>Generate DPT</span>
@@ -312,6 +316,67 @@
                     </button>
                     <button type="submit" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-md shadow-rose-500/20">
                         Proses Generate
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Tambah Pemilih Manual -->
+    <div id="modal-manual-dpt" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="font-bold text-base text-gray-800">Tambah Pemilih Manual</h3>
+                    <p class="text-[11px] text-gray-400">Untuk warga kantin, tenaga kebersihan, keamanan, atau tamu sekolah</p>
+                </div>
+                <button type="button" onclick="document.getElementById('modal-manual-dpt').classList.add('hidden')" class="text-gray-400 hover:text-gray-600">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <form action="{{ route('osis.pilketos.dpt.store-manual') }}" method="POST" class="space-y-3.5">
+                @csrf
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">Nama Lengkap Pemilih <span class="text-rose-500">*</span></label>
+                    <input type="text" name="nama_pemilih" required placeholder="Contoh: Ibu Siti / Pak Budi"
+                           class="w-full px-3.5 py-2.5 rounded-xl border-gray-200 text-xs focus:border-emerald-500 focus:ring focus:ring-emerald-200">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">Unit / Kategori <span class="text-rose-500">*</span></label>
+                    <input type="text" name="kelas" list="manual-unit-list" required placeholder="Contoh: Warga Kantin / Tenaga Kebersihan"
+                           class="w-full px-3.5 py-2.5 rounded-xl border-gray-200 text-xs focus:border-emerald-500 focus:ring focus:ring-emerald-200">
+                    <datalist id="manual-unit-list">
+                        <option value="Warga Kantin">
+                        <option value="Tenaga Kebersihan">
+                        <option value="Keamanan / Satpam">
+                        <option value="Pegawai Umum">
+                    </datalist>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Nomor Identitas / ID <span class="text-gray-400 font-normal">(Opsional)</span></label>
+                        <input type="text" name="nis" placeholder="Otomatis jika kosong"
+                               class="w-full px-3.5 py-2.5 rounded-xl border-gray-200 text-xs focus:border-emerald-500 focus:ring focus:ring-emerald-200">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Jenis Kelamin</label>
+                        <select name="jenis_kelamin" class="w-full px-3.5 py-2.5 rounded-xl border-gray-200 text-xs focus:border-emerald-500 focus:ring focus:ring-emerald-200">
+                            <option value="">-- Opsional --</option>
+                            <option value="L">Laki-laki</option>
+                            <option value="P">Perempuan</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="document.getElementById('modal-manual-dpt').classList.add('hidden')" class="px-4 py-2 rounded-xl text-xs font-semibold text-gray-600 hover:bg-gray-100">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-500/20">
+                        Simpan &amp; Buat Barcode
                     </button>
                 </div>
             </form>

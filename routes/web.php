@@ -311,6 +311,7 @@ Route::middleware(['auth', 'role:OSIS|Super Admin|Waka Kesiswaan'])->prefix('pan
     // Pilketos: DPT & Cetak Barcode
     Route::get('/pilketos/dpt', [PilketosDptController::class, 'index'])->name('pilketos.dpt.index');
     Route::post('/pilketos/dpt/generate', [PilketosDptController::class, 'generateFromSiswa'])->name('pilketos.dpt.generate');
+    Route::post('/pilketos/dpt/manual', [PilketosDptController::class, 'storeManual'])->name('pilketos.dpt.store-manual');
     Route::post('/pilketos/dpt/optimize-tokens', [PilketosDptController::class, 'optimizeTokens'])->name('pilketos.dpt.optimize-tokens');
     Route::get('/pilketos/dpt/print-cards', [PilketosDptController::class, 'printCards'])->name('pilketos.dpt.print-cards');
     Route::get('/pilketos/dpt/print', [PilketosDptController::class, 'printCards'])->name('pilketos.dpt.print');
