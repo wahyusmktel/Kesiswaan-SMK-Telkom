@@ -165,17 +165,25 @@
         }
     </style>
 </head>
+@php
+    $isStaff = $isStaff ?? false;
+    $entityTitle = $isStaff ? strtoupper($kelas) : 'SISWA';
+    $groupLabel = $isStaff ? 'Unit / Kelompok' : 'Kelas';
+    $totalLabel = $isStaff ? 'Total Pemilih' : 'Total Siswa';
+    $idColLabel = $isStaff ? 'NIP / ID' : 'NIS';
+    $nameColLabel = $isStaff ? 'Nama Lengkap Guru / Pegawai' : 'Nama Lengkap Siswa';
+@endphp
 <body>
     <div class="header">
         <div class="school-name">{{ $appSetting?->nama_sekolah ?? 'SMK Telkom Lampung' }}</div>
-        <div class="doc-title">DAFTAR SISWA BELUM MEMILIH &mdash; VOTING ONLINE PILKETOS</div>
+        <div class="doc-title">DAFTAR {{ $entityTitle }} BELUM MEMILIH &mdash; VOTING ONLINE PILKETOS</div>
         <div class="doc-subtitle">
-            Kelas: <strong>{{ $kelas }}</strong> &bull; {{ $periode?->nama_periode ?? 'Pemilihan Ketua & Wakil Ketua OSIS' }}
+            {{ $groupLabel }}: <strong>{{ $kelas }}</strong> &bull; {{ $periode?->nama_periode ?? 'Pemilihan Ketua & Wakil Ketua OSIS' }}
         </div>
     </div>
 
     <div class="access-box">
-        <div class="access-title">Panduan &amp; Akses Bilik Online (Voting Mandiri dari Rumah)</div>
+        <div class="access-title">Panduan &amp; Akses Bilik Online (Voting Mandiri)</div>
         <table class="access-grid">
             <tr>
                 <td class="access-label">Link Voting Online</td>
@@ -187,18 +195,18 @@
             </tr>
         </table>
         <div class="guide-note">
-            <strong>Cara Memilih:</strong> (1) Buka link di atas melalui HP/Laptop, (2) Masukkan <strong>Kode Akses</strong> dan <strong>NIS</strong> Anda yang tertera pada tabel di bawah ini, (3) Pilih pasangan calon dan konfirmasi suara. Berlaku 1x pilih.
+            <strong>Cara Memilih:</strong> (1) Buka link di atas melalui HP/Laptop, (2) Masukkan <strong>Kode Akses</strong> dan <strong>{{ $idColLabel }}</strong> Anda yang tertera pada tabel di bawah ini, (3) Pilih pasangan calon dan konfirmasi suara. Berlaku 1x pilih.
         </div>
     </div>
 
     <table class="meta-bar">
         <tr>
             <td>
-                <span class="meta-label">Kelas</span>
+                <span class="meta-label">{{ $groupLabel }}</span>
                 <span class="meta-value">{{ $kelas }}</span>
             </td>
             <td>
-                <span class="meta-label">Total Siswa</span>
+                <span class="meta-label">{{ $totalLabel }}</span>
                 <span class="meta-value">{{ $totalSiswa }}</span>
             </td>
             <td>
@@ -214,16 +222,20 @@
 
     @if($unvotedStudents->isEmpty())
         <div class="done-box">
-            Seluruh siswa kelas {{ $kelas }} telah menggunakan hak pilihnya (100% partisipasi). Terima kasih!
+            Seluruh {{ $isStaff ? strtolower($kelas) : 'siswa kelas ' . $kelas }} telah menggunakan hak pilihnya (100% partisipasi). Terima kasih!
         </div>
     @else
         <table class="data-table">
             <thead>
                 <tr>
                     <th class="text-center" style="width: 36px;">No</th>
-                    <th style="width: 130px;">NIS</th>
-                    <th>Nama Lengkap Siswa</th>
-                    <th class="text-center" style="width: 48px;">L/P</th>
+                    <th style="width: 145px;">{{ $idColLabel }}</th>
+                    <th>{{ $nameColLabel }}</th>
+                    @if($isStaff)
+                        <th class="text-center" style="width: 75px;">Kategori</th>
+                    @else
+                        <th class="text-center" style="width: 48px;">L/P</th>
+                    @endif
                     <th class="text-center" style="width: 110px;">Status</th>
                 </tr>
             </thead>
@@ -233,7 +245,11 @@
                         <td class="text-center">{{ $idx + 1 }}</td>
                         <td class="nis-cell">{{ $s->nis }}</td>
                         <td><strong>{{ $s->nama_pemilih }}</strong></td>
-                        <td class="text-center">{{ $s->jenis_kelamin ?: '-' }}</td>
+                        @if($isStaff)
+                            <td class="text-center">{{ $s->kelas ?: ucfirst((string) $s->tipe_pemilih) }}</td>
+                        @else
+                            <td class="text-center">{{ $s->jenis_kelamin ?: '-' }}</td>
+                        @endif
                         <td class="text-center" style="color: #be123c; font-weight: bold;">Belum Memilih</td>
                     </tr>
                 @endforeach

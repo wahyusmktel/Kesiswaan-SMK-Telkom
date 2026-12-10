@@ -41,6 +41,7 @@ class PilketosBilikController extends Controller
         }
 
         $kelasBroadcastData = collect();
+        $staffBroadcastData = collect();
         if ($activePeriode) {
             $allSiswaDpt = PilketosDpt::where('pilketos_periode_id', $activePeriode->id)
                 ->where('tipe_pemilih', 'siswa')
@@ -60,7 +61,10 @@ class PilketosBilikController extends Controller
                         ]);
 
                     return [
+                        'type' => 'siswa',
+                        'group' => null,
                         'kelas' => (string) $kelas,
+                        'label' => (string) $kelas,
                         'total' => $items->count(),
                         'sudah' => $items->where('status_memilih', 'sudah_memilih')->count(),
                         'belum_count' => $belum->count(),
@@ -68,6 +72,47 @@ class PilketosBilikController extends Controller
                     ];
                 })
                 ->values();
+
+            $allStaffDpt = PilketosDpt::where('pilketos_periode_id', $activePeriode->id)
+                ->whereIn('tipe_pemilih', ['guru', 'pegawai'])
+                ->orderBy('tipe_pemilih')
+                ->orderBy('nama_pemilih')
+                ->get(['id', 'tipe_pemilih', 'kelas', 'nama_pemilih', 'nis', 'status_memilih']);
+
+            $buildStaffEntry = function (string $group, string $label, $items) {
+                $belum = $items
+                    ->where('status_memilih', '!=', 'sudah_memilih')
+                    ->values()
+                    ->map(fn ($s) => [
+                        'nama' => $s->nama_pemilih,
+                        'nis' => (string) $s->nis,
+                    ]);
+
+                return [
+                    'type' => 'staff',
+                    'group' => $group,
+                    'kelas' => $label,
+                    'label' => $label,
+                    'total' => $items->count(),
+                    'sudah' => $items->where('status_memilih', 'sudah_memilih')->count(),
+                    'belum_count' => $belum->count(),
+                    'belum_list' => $belum->all(),
+                ];
+            };
+
+            if ($allStaffDpt->isNotEmpty()) {
+                $staffBroadcastData->push($buildStaffEntry('guru_pegawai', 'Guru & Pegawai (Semua)', $allStaffDpt));
+
+                $onlyGuru = $allStaffDpt->where('tipe_pemilih', 'guru');
+                if ($onlyGuru->isNotEmpty()) {
+                    $staffBroadcastData->push($buildStaffEntry('guru', 'Guru', $onlyGuru));
+                }
+
+                $onlyPegawai = $allStaffDpt->where('tipe_pemilih', 'pegawai');
+                if ($onlyPegawai->isNotEmpty()) {
+                    $staffBroadcastData->push($buildStaffEntry('pegawai', 'Pegawai', $onlyPegawai));
+                }
+            }
         }
 
         return view('pages.osis.pilketos.bilik', compact(
@@ -76,7 +121,8 @@ class PilketosBilikController extends Controller
             'votesByBilik',
             'nextNumber',
             'onlineVoteCount',
-            'kelasBroadcastData'
+            'kelasBroadcastData',
+            'staffBroadcastData'
         ));
     }
 
@@ -232,8 +278,14 @@ class PilketosBilikController extends Controller
     public function downloadUnvotedPdf(Request $request): Response|RedirectResponse
     {
         $validated = $request->validate([
-            'kelas' => 'required|string|max:100',
+            'kelas' => 'nullable|string|max:100',
+            'group' => 'nullable|in:guru_pegawai,guru,pegawai',
         ]);
+
+        if (empty($validated['kelas']) && empty($validated['group'])) {
+            return redirect()->route('osis.pilketos.bilik.index')
+                ->withErrors(['Pilih kelas atau kelompok Guru/Pegawai terlebih dahulu.']);
+        }
 
         $periode = PilketosPeriode::active() ?? PilketosPeriode::latest()->first();
         if (!$periode) {
@@ -241,14 +293,36 @@ class PilketosBilikController extends Controller
                 ->withErrors(['Periode Pilketos aktif belum ditemukan.']);
         }
 
-        $kelas = trim($validated['kelas']);
         $appSetting = AppSetting::first();
+        $group = $validated['group'] ?? null;
+        $isStaff = $group !== null;
 
-        $allInClass = PilketosDpt::where('pilketos_periode_id', $periode->id)
-            ->where('tipe_pemilih', 'siswa')
-            ->where('kelas', $kelas)
-            ->orderBy('nama_pemilih')
-            ->get();
+        if ($isStaff) {
+            $types = match ($group) {
+                'guru' => ['guru'],
+                'pegawai' => ['pegawai'],
+                default => ['guru', 'pegawai'],
+            };
+
+            $kelas = match ($group) {
+                'guru' => 'Guru',
+                'pegawai' => 'Pegawai',
+                default => 'Guru & Pegawai',
+            };
+
+            $allInClass = PilketosDpt::where('pilketos_periode_id', $periode->id)
+                ->whereIn('tipe_pemilih', $types)
+                ->orderBy('tipe_pemilih')
+                ->orderBy('nama_pemilih')
+                ->get();
+        } else {
+            $kelas = trim((string) $validated['kelas']);
+            $allInClass = PilketosDpt::where('pilketos_periode_id', $periode->id)
+                ->where('tipe_pemilih', 'siswa')
+                ->where('kelas', $kelas)
+                ->orderBy('nama_pemilih')
+                ->get();
+        }
 
         $unvotedStudents = $allInClass
             ->where('status_memilih', '!=', 'sudah_memilih')
@@ -262,6 +336,7 @@ class PilketosBilikController extends Controller
             'appSetting' => $appSetting,
             'periode' => $periode,
             'kelas' => $kelas,
+            'isStaff' => $isStaff,
             'unvotedStudents' => $unvotedStudents,
             'totalSiswa' => $totalSiswa,
             'sudahCount' => $sudahCount,

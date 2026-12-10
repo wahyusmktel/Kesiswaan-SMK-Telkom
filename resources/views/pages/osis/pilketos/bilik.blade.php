@@ -145,24 +145,49 @@
                         </div>
                     </div>
 
-                    {{-- Broadcast Wali Kelas Per Kelas (Daftar Siswa Belum Memilih + PDF) --}}
+                    {{-- Broadcast Per Kelas & Guru/Pegawai (Daftar Belum Memilih + PDF) --}}
                     <div class="pt-4 border-t border-gray-100 space-y-4"
-                         x-data="kelasBroadcastWidget(@js($kelasBroadcastData), @js($onlineUrl), @js($onlineCode), @js(route('osis.pilketos.bilik.online.unvoted-pdf')))">
+                         x-data="kelasBroadcastWidget(@js($kelasBroadcastData), @js($staffBroadcastData), @js($onlineUrl), @js($onlineCode), @js(route('osis.pilketos.bilik.online.unvoted-pdf')))">
                         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                             <div>
-                                <h5 class="text-sm font-black text-gray-900">Broadcast Wali Kelas Per Kelas (Siswa Belum Memilih)</h5>
+                                <h5 class="text-sm font-black text-gray-900">Broadcast Per Kelas &amp; Guru / Pegawai (Belum Memilih)</h5>
                                 <p class="text-xs text-gray-500">
-                                    Pilih kelas untuk menyalin pesan WA lengkap dengan daftar nama &amp; NIS siswa yang belum memilih, atau unduh file PDF siap kirim ke grup WA kelas.
+                                    Pilih kelas siswa atau kelompok Guru &amp; Pegawai untuk menyalin pesan WA (beserta daftar Nama &amp; NIS/NIP) atau unduh PDF siap kirim ke grup WA.
                                 </p>
                             </div>
-                            <span class="text-[11px] font-semibold text-gray-500 font-mono shrink-0" x-text="classes.length + ' kelas terdaftar'"></span>
+                            <span class="text-[11px] font-semibold text-gray-500 font-mono shrink-0" x-text="classes.length + ' kelas • ' + staffGroups.length + ' grup guru/pegawai'"></span>
                         </div>
 
+                        {{-- Quick-Select Guru & Pegawai --}}
+                        <template x-if="staffGroups.length > 0">
+                            <div class="flex flex-wrap items-center gap-2 p-3 rounded-md bg-indigo-50/70 border border-indigo-200/80">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-800 mr-1">
+                                    Guru &amp; Pegawai:
+                                </span>
+                                <template x-for="sg in staffGroups" :key="sg.group">
+                                    <button type="button"
+                                            @click="selectItem(sg)"
+                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border transition-colors"
+                                            :class="selected && selected.group === sg.group
+                                                ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                                                : 'bg-white hover:bg-indigo-50 text-indigo-800 border-indigo-200'">
+                                        <span x-text="sg.label"></span>
+                                        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold"
+                                              :class="selected && selected.group === sg.group
+                                                  ? 'bg-white/20 text-white'
+                                                  : (sg.belum_count > 0 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700')"
+                                              x-text="sg.belum_count > 0 ? (sg.belum_count + ' belum') : '100%'">
+                                        </span>
+                                    </button>
+                                </template>
+                            </div>
+                        </template>
+
                         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-                            {{-- Searchable Class Selector --}}
+                            {{-- Searchable Class & Staff Selector --}}
                             <div class="lg:col-span-5 relative" @click.outside="open = false">
                                 <label class="block text-[11px] font-bold uppercase tracking-wider text-gray-500 mb-1.5">
-                                    Cari &amp; Pilih Kelas
+                                    Cari &amp; Pilih Kelas / Guru &amp; Pegawai
                                 </label>
                                 <div class="relative">
                                     <svg class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
@@ -170,7 +195,7 @@
                                            x-model="search"
                                            @focus="open = true"
                                            @input="open = true"
-                                           placeholder="Ketik nama kelas (mis. XII RPL 1)..."
+                                           placeholder="Ketik nama kelas atau Guru / Pegawai..."
                                            class="w-full pl-9 pr-9 py-2.5 rounded-md border border-gray-300 text-xs font-semibold text-gray-800 bg-white focus:border-rose-500 focus:ring-rose-500">
                                     <button type="button"
                                             x-show="search || selected"
@@ -181,13 +206,16 @@
 
                                 <div x-show="open" x-cloak
                                      class="absolute z-30 mt-1 w-full bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-y-auto divide-y divide-gray-100">
-                                    <template x-for="item in filteredClasses" :key="item.kelas">
+                                    <template x-for="item in filteredItems" :key="(item.type || 'siswa') + '-' + (item.group || item.kelas)">
                                         <button type="button"
-                                                @click="selectClass(item)"
+                                                @click="selectItem(item)"
                                                 class="w-full px-3.5 py-2.5 text-left hover:bg-rose-50/70 flex items-center justify-between gap-2 transition-colors"
-                                                :class="selected && selected.kelas === item.kelas ? 'bg-rose-50' : ''">
+                                                :class="selected && selected.label === item.label && selected.type === item.type ? 'bg-rose-50' : ''">
                                             <div>
-                                                <div class="text-xs font-bold text-gray-800" x-text="item.kelas"></div>
+                                                <div class="flex items-center gap-1.5">
+                                                    <span class="text-xs font-bold text-gray-800" x-text="item.label"></span>
+                                                    <span x-show="item.type === 'staff'" class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[9px] font-bold uppercase">Staff</span>
+                                                </div>
                                                 <div class="text-[11px] text-gray-500" x-text="'Total: ' + item.total + ' • Sudah: ' + item.sudah"></div>
                                             </div>
                                             <span class="px-2 py-0.5 rounded text-[10px] font-bold shrink-0"
@@ -196,16 +224,17 @@
                                             </span>
                                         </button>
                                     </template>
-                                    <div x-show="filteredClasses.length === 0" class="px-3.5 py-4 text-center text-xs text-gray-400">
-                                        Kelas tidak ditemukan.
+                                    <div x-show="filteredItems.length === 0" class="px-3.5 py-4 text-center text-xs text-gray-400">
+                                        Kelas / kelompok tidak ditemukan.
                                     </div>
                                 </div>
 
-                                {{-- Ringkasan Kelas Terpilih --}}
+                                {{-- Ringkasan Target Terpilih --}}
                                 <template x-if="selected">
                                     <div class="mt-3 p-3.5 rounded-md bg-gray-50 border border-gray-200 space-y-2.5">
                                         <div class="flex items-center justify-between">
-                                            <span class="text-xs font-black text-gray-800" x-text="'Kelas ' + selected.kelas"></span>
+                                            <span class="text-xs font-black text-gray-800"
+                                                  x-text="selected.type === 'staff' ? selected.label : ('Kelas ' + selected.label)"></span>
                                             <span class="px-2 py-0.5 rounded text-[10px] font-bold"
                                                   :class="selected.belum_count > 0 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'"
                                                   x-text="selected.belum_count > 0 ? (selected.belum_count + ' Belum Memilih') : 'Semua Sudah Memilih'">
@@ -226,21 +255,21 @@
                                             </div>
                                         </div>
 
-                                        {{-- Tombol Salin Pesan WA Per Kelas --}}
+                                        {{-- Tombol Salin Pesan WA --}}
                                         <div class="space-y-2 pt-1">
                                             <button type="button"
                                                     @click="copyClassWa()"
                                                     :disabled="selected.belum_count === 0"
                                                     class="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-md bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white text-xs font-semibold shadow-sm transition-colors">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
-                                                <span x-text="copied ? 'Pesan WA Kelas Tersalin!' : ('Salin Pesan Grup WA — ' + selected.kelas)"></span>
+                                                <span x-text="copied ? 'Pesan WA Tersalin!' : ('Salin Pesan Grup WA — ' + selected.label)"></span>
                                             </button>
 
-                                            {{-- Tombol Download PDF Daftar Belum Memilih Per Kelas --}}
-                                            <a :href="pdfBaseUrl + '?kelas=' + encodeURIComponent(selected.kelas)"
+                                            {{-- Tombol Download PDF Daftar Belum Memilih --}}
+                                            <a :href="buildPdfUrl()"
                                                class="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-md bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold transition-colors">
                                                 <svg class="w-4 h-4 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                                                <span x-text="'Download PDF Belum Memilih (' + selected.kelas + ')'"></span>
+                                                <span x-text="'Download PDF Belum Memilih (' + selected.label + ')'"></span>
                                             </a>
                                         </div>
                                     </div>
@@ -254,13 +283,13 @@
                                 </label>
                                 <template x-if="!selected">
                                     <div class="rounded-md border border-dashed border-gray-300 bg-gray-50/70 p-6 text-center text-xs text-gray-500">
-                                        Pilih salah satu kelas di sebelah kiri untuk melihat pratinjau pesan WA (beserta daftar Nama &amp; NIS siswa yang belum memilih) serta mengunduh dokumen PDF kelas.
+                                        Pilih tombol <strong>Guru &amp; Pegawai</strong> di atas atau pilih kelas di sebelah kiri untuk melihat pratinjau pesan WA (beserta daftar Nama &amp; NIS/NIP yang belum memilih) serta mengunduh dokumen PDF.
                                     </div>
                                 </template>
                                 <template x-if="selected && selected.belum_count === 0">
                                     <div class="rounded-md border border-emerald-200 bg-emerald-50 p-5 text-center space-y-1">
-                                        <div class="text-sm font-black text-emerald-800" x-text="'Kelas ' + selected.kelas + ' sudah 100% memilih!'"></div>
-                                        <p class="text-xs text-emerald-700">Tidak ada siswa yang belum memilih pada kelas ini. Anda tetap bisa mengunduh PDF konfirmasi jika diperlukan.</p>
+                                        <div class="text-sm font-black text-emerald-800" x-text="selected.label + ' sudah 100% memilih!'"></div>
+                                        <p class="text-xs text-emerald-700">Tidak ada pemilih yang belum memilih pada kelompok ini. Anda tetap bisa mengunduh PDF konfirmasi jika diperlukan.</p>
                                     </div>
                                 </template>
                                 <template x-if="selected && selected.belum_count > 0">
@@ -457,9 +486,10 @@
     </div>
 
     <script>
-        function kelasBroadcastWidget(classes, onlineUrl, onlineCode, pdfBaseUrl) {
+        function kelasBroadcastWidget(classes, staffGroups, onlineUrl, onlineCode, pdfBaseUrl) {
             return {
                 classes: classes || [],
+                staffGroups: staffGroups || [],
                 onlineUrl: onlineUrl || '',
                 onlineCode: onlineCode || '-',
                 pdfBaseUrl: pdfBaseUrl || '',
@@ -468,15 +498,19 @@
                 selected: null,
                 copied: false,
 
-                get filteredClasses() {
-                    const q = (this.search || '').trim().toLowerCase();
-                    if (!q) return this.classes;
-                    return this.classes.filter(c => (c.kelas || '').toLowerCase().includes(q));
+                get allItems() {
+                    return [...this.staffGroups, ...this.classes];
                 },
 
-                selectClass(item) {
+                get filteredItems() {
+                    const q = (this.search || '').trim().toLowerCase();
+                    if (!q) return this.allItems;
+                    return this.allItems.filter(c => (c.label || '').toLowerCase().includes(q));
+                },
+
+                selectItem(item) {
                     this.selected = item;
-                    this.search = item.kelas;
+                    this.search = item.label;
                     this.open = false;
                     this.copied = false;
                 },
@@ -488,12 +522,41 @@
                     this.copied = false;
                 },
 
+                buildPdfUrl() {
+                    if (!this.selected) return '#';
+                    if (this.selected.type === 'staff' && this.selected.group) {
+                        return this.pdfBaseUrl + '?group=' + encodeURIComponent(this.selected.group);
+                    }
+                    return this.pdfBaseUrl + '?kelas=' + encodeURIComponent(this.selected.kelas);
+                },
+
                 buildWaMessage() {
                     if (!this.selected) return '';
+                    const isStaff = this.selected.type === 'staff';
+                    const idLabel = isStaff ? 'NIP/ID' : 'NIS';
+
                     const lines = (this.selected.belum_list || []).map((s, idx) =>
-                        `${idx + 1}. Nama : ${s.nama} | NIS : ${s.nis}`
+                        `${idx + 1}. Nama : ${s.nama} | ${idLabel} : ${s.nis}`
                     );
                     const daftar = lines.join('\n');
+
+                    if (isStaff) {
+                        const targetLabel = this.selected.group === 'guru'
+                            ? 'Bapak/Ibu Guru'
+                            : (this.selected.group === 'pegawai' ? 'Bapak/Ibu Pegawai' : 'Bapak/Ibu Guru & Pegawai');
+
+                        return `Assalamu'alaikum Wr. Wb.\n` +
+                            `Yth. *${targetLabel} SMK Telkom Lampung*,\n\n` +
+                            `Bagi ${targetLabel} di bawah ini yang belum melakukan pemilihan Ketua & Wakil Ketua OSIS di bilik sekolah, mohon berkenan untuk melakukan *Voting Online Mandiri* melalui link berikut:\n\n` +
+                            `🔗 Link: ${this.onlineUrl}\n` +
+                            `🔑 Kode Akses: *${this.onlineCode}*\n\n` +
+                            `Data yang perlu dimasukkan:\n` +
+                            `1. Kode Akses di atas\n` +
+                            `2. NIP / ID masing-masing (tertera pada daftar di bawah)\n\n` +
+                            `*Daftar ${this.selected.label} Belum Memilih:*\n` +
+                            `${daftar}\n\n` +
+                            `_Catatan: Hanya berlaku 1x pilih bagi yang belum memilih di bilik sekolah. Terima kasih atas partisipasinya._`;
+                    }
 
                     return `Assalamu'alaikum Wr. Wb.\n` +
                         `Yth. Bapak/Ibu Wali Kelas & Siswa/i *Kelas ${this.selected.kelas}*,\n\n` +

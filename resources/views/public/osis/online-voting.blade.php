@@ -98,8 +98,8 @@
                     </span>
                     <h1 class="font-outfit font-black text-2xl text-white">Masuk ke Bilik Online</h1>
                     <p class="text-xs text-slate-400 leading-relaxed">
-                        Khusus siswa yang belum memilih di sekolah. Masukkan <strong>Kode Akses</strong> dari wali kelas
-                        beserta <strong>NIS</strong> Anda.
+                        Khusus pemilih (Siswa, Guru, atau Pegawai) yang belum memilih di sekolah. Masukkan <strong>Kode Akses</strong>
+                        beserta <strong>NIS / NIP / ID</strong> Anda.
                     </p>
                 </div>
 
@@ -110,7 +110,7 @@
                 <form @submit.prevent="verifyVoter()" class="space-y-4">
                     <div>
                         <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1.5">
-                            1. Kode Akses Bilik Online (Dari Grup Wali Kelas)
+                            1. Kode Akses Bilik Online
                         </label>
                         <input type="text" x-model="form.kode_akses" required maxlength="20"
                             placeholder="Contoh: TELKOM"
@@ -119,10 +119,10 @@
 
                     <div>
                         <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1.5">
-                            2. NIS (Nomor Induk Siswa)
+                            2. NIS / NIP / ID Pemilih
                         </label>
-                        <input type="text" x-model="form.nis" required inputmode="numeric"
-                            placeholder="Masukkan NIS Anda"
+                        <input type="text" x-model="form.nis" required
+                            placeholder="Masukkan NIS (Siswa) atau NIP / Kode / ID (Guru & Pegawai)"
                             class="w-full px-4 py-3 rounded-xl bg-slate-950/90 border border-white/15 text-white font-mono text-sm focus:border-rose-500 focus:ring-2 focus:ring-rose-500/30">
                     </div>
 

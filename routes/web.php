@@ -91,6 +91,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\VerifikasiController;
 use App\Http\Controllers\WaliKelas\DashboardController as WaliKelasDashboardController;
 use App\Http\Controllers\WaliKelas\PerizinanController as WaliKelasPerizinanController;
+use App\Http\Controllers\WaliKelas\PilketosMonitoringController as WaliKelasPilketosMonitoringController;
 use App\Http\Controllers\WaliKelas\StudentMasterBookController;
 use App\Http\Controllers\WaliKelas\WaliKelasMentoringController;
 use Illuminate\Support\Facades\Route;
@@ -491,6 +492,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('/perizinan/{perizinan}/approve', [WaliKelasPerizinanController::class, 'approve'])->middleware('permission:manage perizinan wali kelas')->name('perizinan.approve');
         Route::patch('/perizinan/{perizinan}/reject', [WaliKelasPerizinanController::class, 'reject'])->middleware('permission:manage perizinan wali kelas')->name('perizinan.reject');
         Route::post('/keterlambatan/{keterlambatan}/mentoring', [WaliKelasMentoringController::class, 'store'])->middleware('permission:manage mentoring wali kelas')->name('keterlambatan.mentoring');
+
+        // Monitoring & Broadcast Pilketos Kelas Binaan
+        Route::get('/pilketos', [WaliKelasPilketosMonitoringController::class, 'index'])->name('pilketos.index');
+        Route::get('/pilketos/unvoted-pdf', [WaliKelasPilketosMonitoringController::class, 'downloadUnvotedPdf'])->name('pilketos.unvoted-pdf');
     });
 
     // Route bersama untuk coaching & analisa (Wali Kelas, BK, Waka Kesiswaan)

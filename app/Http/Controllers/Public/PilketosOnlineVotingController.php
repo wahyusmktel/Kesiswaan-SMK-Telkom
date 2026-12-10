@@ -97,7 +97,6 @@ class PilketosOnlineVotingController extends Controller
 
         $dpt = PilketosDpt::with('masterSiswa')
             ->where('pilketos_periode_id', $pilketos->id)
-            ->where('tipe_pemilih', 'siswa')
             ->where('nis', $nisInput)
             ->first();
 
@@ -106,7 +105,7 @@ class PilketosOnlineVotingController extends Controller
 
             return response()->json([
                 'status' => 'error',
-                'message' => 'NIS tidak ditemukan dalam Daftar Pemilih Tetap (DPT) siswa.',
+                'message' => 'NIS / NIP / ID tidak ditemukan dalam Daftar Pemilih Tetap (DPT).',
             ], 404);
         }
 
