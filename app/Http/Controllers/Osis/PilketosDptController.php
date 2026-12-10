@@ -92,38 +92,45 @@ class PilketosDptController extends Controller
             'rombel_id' => 'nullable|exists:rombels,id',
         ]);
 
+        $selectedRombel = null;
         if ($request->source === 'rombel') {
-            $rombelValid = Rombel::whereHas('tahunPelajaran', fn ($q) => $q->where('is_active', true))
-                ->where('id', $request->rombel_id)
-                ->exists();
+            $selectedRombel = Rombel::with('kelas')
+                ->whereHas('tahunPelajaran', fn ($q) => $q->where('is_active', true))
+                ->find($request->rombel_id);
 
-            if (!$rombelValid) {
+            if (!$selectedRombel) {
                 return back()->with('error', 'Pilih rombel yang termasuk dalam Tahun Pelajaran aktif saat ini.');
             }
         }
 
         $generatedSiswaCount = 0;
+        $updatedSiswaKelasCount = 0;
         $generatedGuruCount = 0;
 
         if (in_array($request->source, ['all', 'rombel', 'all_voters'], true)) {
             $query = MasterSiswa::with(['rombels' => function ($q) {
                 $q->whereHas('tahunPelajaran', fn ($tp) => $tp->where('is_active', true))
-                  ->with('kelas');
+                  ->with('kelas')
+                  ->orderByDesc('rombels.id');
             }])
                 ->where('status', 'aktif')
                 ->whereHas('rombels.tahunPelajaran', fn ($tp) => $tp->where('is_active', true));
 
-            if ($request->source === 'rombel' && $request->filled('rombel_id')) {
-                $query->whereHas('rombels', function ($q) use ($request) {
-                    $q->where('rombels.id', $request->rombel_id);
+            if ($request->source === 'rombel' && $selectedRombel) {
+                $query->whereHas('rombels', function ($q) use ($selectedRombel) {
+                    $q->where('rombels.id', $selectedRombel->id);
                 });
             }
 
             $students = $query->get();
 
             foreach ($students as $siswa) {
+                $kelasNama = ($request->source === 'rombel' && $selectedRombel)
+                    ? ($selectedRombel->kelas?->nama_kelas ?? 'Umum')
+                    : ($siswa->rombels->first()?->kelas?->nama_kelas ?? 'Umum');
+
                 // Cek apakah sudah terdaftar di DPT periode ini
-                $exists = PilketosDpt::where('pilketos_periode_id', $periode->id)
+                $existing = PilketosDpt::where('pilketos_periode_id', $periode->id)
                     ->where(function ($q) use ($siswa) {
                         $q->where('master_siswa_id', $siswa->id)
                           ->orWhere(function ($sub) use ($siswa) {
@@ -131,10 +138,9 @@ class PilketosDptController extends Controller
                                   ->where('nis', $siswa->nis);
                           });
                     })
-                    ->exists();
+                    ->first();
 
-                if (!$exists) {
-                    $kelasNama = $siswa->rombels->first()?->kelas?->nama_kelas ?? 'Umum';
+                if (!$existing) {
                     $token = PilketosDpt::generateUniqueBarcodeToken();
 
                     PilketosDpt::create([
@@ -151,6 +157,9 @@ class PilketosDptController extends Controller
                     ]);
 
                     $generatedSiswaCount++;
+                } elseif ($existing->kelas !== $kelasNama) {
+                    $existing->update(['kelas' => $kelasNama]);
+                    $updatedSiswaKelasCount++;
                 }
             }
         }
@@ -200,9 +209,15 @@ class PilketosDptController extends Controller
             $messageParts[] = "{$generatedGuruCount} guru & pegawai";
         }
 
-        $message = $totalGenerated > 0
-            ? 'Berhasil menambahkan ' . implode(' dan ', $messageParts) . ' ke dalam DPT Pemilihan Ketua OSIS!'
-            : 'Tidak ada pemilih baru yang ditambahkan (semua pemilih yang dipilih sudah terdaftar di DPT).';
+        if ($totalGenerated > 0 && $updatedSiswaKelasCount > 0) {
+            $message = 'Berhasil menambahkan ' . implode(' dan ', $messageParts) . " serta memperbarui kelas untuk {$updatedSiswaKelasCount} siswa di DPT!";
+        } elseif ($totalGenerated > 0) {
+            $message = 'Berhasil menambahkan ' . implode(' dan ', $messageParts) . ' ke dalam DPT Pemilihan Ketua OSIS!';
+        } elseif ($updatedSiswaKelasCount > 0) {
+            $message = "Berhasil memperbarui kelas untuk {$updatedSiswaKelasCount} siswa di DPT sesuai rombel Tahun Pelajaran aktif!";
+        } else {
+            $message = 'Tidak ada pemilih baru yang ditambahkan (semua pemilih yang dipilih sudah terdaftar di DPT).';
+        }
 
         return redirect()->route('osis.pilketos.dpt.index')
             ->with('success', $message);
