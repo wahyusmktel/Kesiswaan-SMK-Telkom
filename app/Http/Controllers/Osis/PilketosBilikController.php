@@ -8,10 +8,12 @@ use App\Models\PilketosBilik;
 use App\Models\PilketosDpt;
 use App\Models\PilketosPeriode;
 use App\Models\PilketosVote;
+use App\Models\TranscriptConfig;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -73,11 +75,14 @@ class PilketosBilikController extends Controller
                 })
                 ->values();
 
-            $allStaffDpt = PilketosDpt::where('pilketos_periode_id', $activePeriode->id)
-                ->whereIn('tipe_pemilih', ['guru', 'pegawai'])
-                ->orderBy('tipe_pemilih')
-                ->orderBy('nama_pemilih')
-                ->get(['id', 'tipe_pemilih', 'kelas', 'nama_pemilih', 'nis', 'status_memilih']);
+            $allStaffDpt = $this->excludeKepalaSekolah(
+                PilketosDpt::with(['masterGuru.user.roles', 'masterGuru.dapodikGuru'])
+                    ->where('pilketos_periode_id', $activePeriode->id)
+                    ->whereIn('tipe_pemilih', ['guru', 'pegawai'])
+                    ->orderBy('tipe_pemilih')
+                    ->orderBy('nama_pemilih')
+                    ->get(['id', 'master_guru_id', 'tipe_pemilih', 'kelas', 'nama_pemilih', 'nis', 'status_memilih'])
+            );
 
             $buildStaffEntry = function (string $group, string $label, $items) {
                 $belum = $items
@@ -310,11 +315,14 @@ class PilketosBilikController extends Controller
                 default => 'Guru & Pegawai',
             };
 
-            $allInClass = PilketosDpt::where('pilketos_periode_id', $periode->id)
-                ->whereIn('tipe_pemilih', $types)
-                ->orderBy('tipe_pemilih')
-                ->orderBy('nama_pemilih')
-                ->get();
+            $allInClass = $this->excludeKepalaSekolah(
+                PilketosDpt::with(['masterGuru.user.roles', 'masterGuru.dapodikGuru'])
+                    ->where('pilketos_periode_id', $periode->id)
+                    ->whereIn('tipe_pemilih', $types)
+                    ->orderBy('tipe_pemilih')
+                    ->orderBy('nama_pemilih')
+                    ->get()
+            );
         } else {
             $kelas = trim((string) $validated['kelas']);
             $allInClass = PilketosDpt::where('pilketos_periode_id', $periode->id)
@@ -349,5 +357,44 @@ class PilketosBilikController extends Controller
         $fileName = "Daftar_Belum_Memilih_{$slugKelas}_" . now()->format('Ymd_Hi') . '.pdf';
 
         return $pdf->download($fileName);
+    }
+
+    /**
+     * Kecualikan Kepala Sekolah dari daftar broadcast/PDF belum memilih Guru & Pegawai.
+     */
+    private function excludeKepalaSekolah(Collection $items): Collection
+    {
+        $transcriptConfig = TranscriptConfig::first();
+        $principalName = Str::lower(trim((string) ($transcriptConfig?->principal_name ?? '')));
+        $principalNip = trim((string) ($transcriptConfig?->principal_nip ?? ''));
+
+        return $items->reject(function (PilketosDpt $dpt) use ($principalName, $principalNip) {
+            $user = $dpt->masterGuru?->user;
+            if ($user) {
+                $roleNames = $user->roles->pluck('name');
+                if ($roleNames->contains('Kepala Sekolah') && !$roleNames->contains('Super Admin')) {
+                    return true;
+                }
+            }
+
+            $dapodik = $dpt->masterGuru?->dapodikGuru;
+            if ($dapodik) {
+                $jenisPtk = Str::lower((string) ($dapodik->jenis_ptk ?? ''));
+                $tugasTambahan = Str::lower((string) ($dapodik->tugas_tambahan ?? ''));
+                if (str_contains($jenisPtk, 'kepala sekolah') || str_contains($tugasTambahan, 'kepala sekolah')) {
+                    return true;
+                }
+            }
+
+            if ($principalName !== '' && Str::lower(trim((string) $dpt->nama_pemilih)) === $principalName) {
+                return true;
+            }
+
+            if ($principalNip !== '' && trim((string) $dpt->nis) === $principalNip) {
+                return true;
+            }
+
+            return false;
+        })->values();
     }
 }
