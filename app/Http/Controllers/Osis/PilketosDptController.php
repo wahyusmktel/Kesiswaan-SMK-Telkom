@@ -125,12 +125,7 @@ class PilketosDptController extends Controller
 
                 if (!$exists) {
                     $kelasNama = $siswa->rombels->first()?->kelas?->nama_kelas ?? 'Umum';
-                    $token = 'PIL-26-' . str_pad($siswa->nis, 8, '0', STR_PAD_LEFT);
-
-                    // Pastikan token unik
-                    while (PilketosDpt::where('barcode_token', $token)->exists()) {
-                        $token = PilketosDpt::generateUniqueBarcodeToken();
-                    }
+                    $token = PilketosDpt::generateUniqueBarcodeToken();
 
                     PilketosDpt::create([
                         'pilketos_periode_id' => $periode->id,
@@ -264,6 +259,36 @@ class PilketosDptController extends Controller
         ]);
 
         return back()->with('success', "Status pemilih {$dpt->nama_pemilih} berhasil di-reset ke 'Belum Memilih'.");
+    }
+
+    /**
+     * Optimalkan token barcode lama menjadi format 10-digit angka (Code 128C)
+     * agar garis barcode lebih tebal & mudah discan pada printer thermal 58mm.
+     */
+    public function optimizeTokens(): RedirectResponse
+    {
+        $periode = PilketosPeriode::active() ?? PilketosPeriode::latest()->first();
+        if (!$periode) {
+            return back()->with('error', 'Periode pemilihan tidak ditemukan.');
+        }
+
+        $voters = PilketosDpt::where('pilketos_periode_id', $periode->id)
+            ->where('status_memilih', 'belum_memilih')
+            ->get();
+
+        $updatedCount = 0;
+        foreach ($voters as $voter) {
+            if (!preg_match('/^\d{10}$/', (string) $voter->barcode_token)) {
+                $voter->update([
+                    'barcode_token' => PilketosDpt::generateUniqueBarcodeToken(),
+                ]);
+                $updatedCount++;
+            }
+        }
+
+        return back()->with('success', $updatedCount > 0
+            ? "Berhasil mengoptimalkan {$updatedCount} token barcode ke format pendek 10-digit (Code 128C) untuk printer 58mm!"
+            : 'Semua token pemilih yang belum memilih sudah menggunakan format 10-digit optimal.');
     }
 
     public function destroy(PilketosDpt $dpt): RedirectResponse

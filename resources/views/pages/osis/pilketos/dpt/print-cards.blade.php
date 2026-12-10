@@ -32,12 +32,12 @@
             }
             .thermal-barcode {
                 background: #ffffff !important;
-                padding: 1.5mm 1.5mm;
+                padding: 2mm 2mm;
             }
             .thermal-barcode img.barcode-horizontal {
-                width: 45mm !important;
+                width: 44mm !important;
                 max-width: 100%;
-                height: 15mm !important;
+                height: 18mm !important;
                 margin: 0 auto;
                 display: block;
                 image-rendering: pixelated;
@@ -185,9 +185,31 @@
         </form>
     </div>
 
+    @if(session('success'))
+        <div class="no-print max-w-5xl mx-auto mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold text-center">
+            {{ session('success') }}
+        </div>
+    @endif
+
     @if($isThermal)
-        <div class="no-print max-w-md mx-auto mb-4 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800 text-center">
-            Tips cetak printer <strong>58mm Thermal</strong>: pilih printer struk 58mm, set <strong>Margins: None / Minimum</strong>, dan matikan <strong>Headers &amp; Footers</strong> pada dialog print browser.
+        @php
+            $hasLongTokens = $voters->contains(fn ($v) => !preg_match('/^\d{10}$/', (string) $v->barcode_token));
+        @endphp
+        <div class="no-print max-w-2xl mx-auto mb-4 px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+                <strong>Tips C58BT:</strong> Pilih printer 58mm, <strong>Margins: None</strong>, matikan <strong>Headers &amp; Footers</strong>.
+                @if($hasLongTokens)
+                    <span class="block text-rose-700 font-semibold mt-0.5">Terdeteksi token lama (huruf/panjang) yang terlalu rapat di kertas 58mm. Klik tombol di kanan agar barcode lebih tebal &amp; mudah discan!</span>
+                @endif
+            </div>
+            @if($hasLongTokens)
+                <form action="{{ route('osis.pilketos.dpt.optimize-tokens') }}" method="POST" onsubmit="return confirm('Ubah semua token pemilih yang belum memilih ke format 10-digit angka (Code 128C) agar lebih tebal dan mudah discan di printer 58mm?')" class="shrink-0">
+                    @csrf
+                    <button type="submit" class="px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-sm transition-colors">
+                        Optimalkan Barcode (10 Digit)
+                    </button>
+                </form>
+            @endif
         </div>
 
         <!-- Thermal 58mm Receipt Layout -->

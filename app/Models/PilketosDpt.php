@@ -38,7 +38,7 @@ class PilketosDpt extends Model
     public static function generateUniqueBarcodeToken(): string
     {
         do {
-            $token = 'VOTE-' . strtoupper(Str::random(8));
+            $token = '26' . str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT);
         } while (static::where('barcode_token', $token)->exists());
 
         return $token;
@@ -64,7 +64,7 @@ class PilketosDpt extends Model
     {
         try {
             $generator = new BarcodeGeneratorPNG();
-            $png = $generator->getBarcode($this->barcode_token, $generator::TYPE_CODE_128, 2, 70, [0, 0, 0]);
+            $png = $generator->getBarcode($this->barcode_token, $generator::TYPE_CODE_128, 3, 80, [0, 0, 0]);
             return base64_encode($png);
         } catch (\Throwable $e) {
             return '';
