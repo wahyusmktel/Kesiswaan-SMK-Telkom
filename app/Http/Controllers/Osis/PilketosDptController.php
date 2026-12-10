@@ -211,6 +211,14 @@ class PilketosDptController extends Controller
         $appSetting = AppSetting::first();
         $periode = PilketosPeriode::active() ?? PilketosPeriode::latest()->first();
 
+        $kelasList = PilketosDpt::query()
+            ->when($periode, fn ($q) => $q->where('pilketos_periode_id', $periode->id))
+            ->whereNotNull('kelas')
+            ->where('kelas', '!=', '')
+            ->distinct()
+            ->orderBy('kelas')
+            ->pluck('kelas');
+
         $query = PilketosDpt::query();
         if ($periode) {
             $query->where('pilketos_periode_id', $periode->id);
@@ -224,9 +232,24 @@ class PilketosDptController extends Controller
             $query->where('status_memilih', $request->status);
         }
 
-        $voters = $query->orderBy('kelas')->orderBy('nama_pemilih')->get();
+        if ($request->filled('search')) {
+            $s = $request->search;
+            $query->where(function ($q) use ($s) {
+                $q->where('nama_pemilih', 'like', "%{$s}%")
+                  ->orWhere('nis', 'like', "%{$s}%")
+                  ->orWhere('barcode_token', 'like', "%{$s}%");
+            });
+        }
 
-        return view('pages.osis.pilketos.dpt.print-cards', compact('appSetting', 'periode', 'voters'));
+        $query->orderBy('kelas')->orderBy('nama_pemilih');
+
+        if ($request->filled('limit') && is_numeric($request->limit) && (int) $request->limit > 0) {
+            $query->limit((int) $request->limit);
+        }
+
+        $voters = $query->get();
+
+        return view('pages.osis.pilketos.dpt.print-cards', compact('appSetting', 'periode', 'voters', 'kelasList'));
     }
 
     /**

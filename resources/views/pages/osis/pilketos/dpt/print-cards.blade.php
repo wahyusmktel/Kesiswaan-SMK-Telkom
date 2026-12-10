@@ -74,35 +74,79 @@
 <body class="bg-gray-100 text-gray-900 font-sans p-6">
 
     <!-- Top Toolbar (Hidden on Print) -->
-    <div class="no-print max-w-5xl mx-auto mb-6 bg-white p-4 rounded-2xl shadow-sm border border-gray-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div>
-            <h1 class="font-bold text-lg text-gray-800">Cetak Kartu Pemilih Berbarcode 1D</h1>
-            <p class="text-xs text-gray-500">
-                Total: {{ $voters->count() }} Pemilih &bull;
-                Mode aktif: <strong class="text-gray-800">{{ $isThermal ? 'Struk Thermal 58mm (57.5±0.5mm)' : 'Kartu A4 (2 Kolom)' }}</strong>
-            </p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-            <!-- Pilihan Mode Cetak -->
-            <div class="inline-flex rounded-xl bg-gray-100 p-1 border border-gray-200">
-                <a href="{{ request()->fullUrlWithQuery(['format' => 'a4']) }}"
-                   class="px-3 py-1.5 rounded-lg text-xs font-bold transition-colors {{ !$isThermal ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800' }}">
-                    Opsi 1: Kartu A4
-                </a>
-                <a href="{{ request()->fullUrlWithQuery(['format' => 'thermal58']) }}"
-                   class="px-3 py-1.5 rounded-lg text-xs font-bold transition-colors {{ $isThermal ? 'bg-gray-900 text-white shadow-sm' : 'text-gray-500 hover:text-gray-800' }}">
-                    Opsi 2: Struk Thermal 58mm
-                </a>
+    <div class="no-print max-w-5xl mx-auto mb-6 bg-white p-4 rounded-2xl shadow-sm border border-gray-200 space-y-3">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div>
+                <h1 class="font-bold text-lg text-gray-800">Cetak Kartu Pemilih Berbarcode 1D</h1>
+                <p class="text-xs text-gray-500">
+                    Total tampil: <strong>{{ $voters->count() }}</strong> Pemilih &bull;
+                    Mode aktif: <strong class="text-gray-800">{{ $isThermal ? 'Struk Thermal 58mm (C58BT)' : 'Kartu A4 (2 Kolom)' }}</strong>
+                </p>
             </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- Pilihan Mode Cetak -->
+                <div class="inline-flex rounded-xl bg-gray-100 p-1 border border-gray-200">
+                    <a href="{{ request()->fullUrlWithQuery(['format' => 'a4']) }}"
+                       class="px-3 py-1.5 rounded-lg text-xs font-bold transition-colors {{ !$isThermal ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800' }}">
+                        Opsi 1: Kartu A4
+                    </a>
+                    <a href="{{ request()->fullUrlWithQuery(['format' => 'thermal58']) }}"
+                       class="px-3 py-1.5 rounded-lg text-xs font-bold transition-colors {{ $isThermal ? 'bg-gray-900 text-white shadow-sm' : 'text-gray-500 hover:text-gray-800' }}">
+                        Opsi 2: Struk Thermal 58mm
+                    </a>
+                </div>
 
-            <button onclick="window.print()" class="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-md flex items-center gap-2 transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-                <span>{{ $isThermal ? 'Cetak Struk 58mm (Ctrl + P)' : 'Cetak Semua Kartu (Ctrl + P)' }}</span>
-            </button>
-            <button onclick="window.close()" class="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-semibold">
-                Tutup
-            </button>
+                <button onclick="window.print()" class="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-md flex items-center gap-2 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                    <span>{{ $isThermal ? 'Cetak Struk 58mm (Ctrl + P)' : 'Cetak Semua Kartu (Ctrl + P)' }}</span>
+                </button>
+                <button onclick="window.close()" class="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-semibold">
+                    Tutup
+                </button>
+            </div>
         </div>
+
+        <!-- Filter Cetak Per Kelas & Jumlah -->
+        <form method="GET" action="{{ route('osis.pilketos.dpt.print') }}" class="pt-3 border-t border-gray-100 grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-end">
+            <input type="hidden" name="format" value="{{ $printFormat }}">
+            <div>
+                <label class="block text-[11px] font-bold text-gray-500 mb-1">Cetak Per Kelas / Unit</label>
+                <select name="kelas" onchange="this.form.submit()" class="w-full px-3 py-2 rounded-xl border-gray-200 text-xs focus:border-rose-500 focus:ring focus:ring-rose-200">
+                    <option value="">-- Semua Kelas / Unit --</option>
+                    @foreach($kelasList as $k)
+                        <option value="{{ $k }}" {{ request('kelas') === $k ? 'selected' : '' }}>{{ $k }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-[11px] font-bold text-gray-500 mb-1">Status Memilih</label>
+                <select name="status" onchange="this.form.submit()" class="w-full px-3 py-2 rounded-xl border-gray-200 text-xs focus:border-rose-500 focus:ring focus:ring-rose-200">
+                    <option value="">Semua Status</option>
+                    <option value="belum_memilih" {{ request('status') === 'belum_memilih' ? 'selected' : '' }}>Belum Memilih</option>
+                    <option value="sudah_memilih" {{ request('status') === 'sudah_memilih' ? 'selected' : '' }}>Sudah Memilih</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-[11px] font-bold text-gray-500 mb-1">Batasi Jumlah (Uji Cetak / Batch)</label>
+                <select name="limit" onchange="this.form.submit()" class="w-full px-3 py-2 rounded-xl border-gray-200 text-xs focus:border-rose-500 focus:ring focus:ring-rose-200">
+                    <option value="">Semua Pemilih ({{ $voters->count() }})</option>
+                    <option value="1" {{ request('limit') == '1' ? 'selected' : '' }}>Uji Cetak 1 Slip Saja</option>
+                    <option value="5" {{ request('limit') == '5' ? 'selected' : '' }}>5 Slip Teratas</option>
+                    <option value="10" {{ request('limit') == '10' ? 'selected' : '' }}>10 Slip Teratas</option>
+                    <option value="20" {{ request('limit') == '20' ? 'selected' : '' }}>20 Slip Teratas</option>
+                </select>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="submit" class="flex-1 py-2 px-3 bg-gray-800 hover:bg-gray-900 text-white rounded-xl text-xs font-bold transition-colors">
+                    Terapkan
+                </button>
+                @if(request()->hasAny(['kelas', 'status', 'limit', 'search']))
+                    <a href="{{ route('osis.pilketos.dpt.print', ['format' => $printFormat]) }}" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-xl text-xs font-semibold">
+                        Reset
+                    </a>
+                @endif
+            </div>
+        </form>
     </div>
 
     @if($isThermal)
