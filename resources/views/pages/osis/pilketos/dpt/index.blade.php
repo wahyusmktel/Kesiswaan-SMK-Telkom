@@ -6,6 +6,10 @@
                 <p class="text-xs text-gray-500 mt-1">Kelola data pemilih, generate token barcode unik 1D fisik, dan cetak kartu pemilih</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('osis.pilketos.dpt.export', request()->only('kelas')) }}" class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5 transition-colors" title="Download rekap DPT &amp; status memilih per kelas dalam format Excel (.xlsx)">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                    <span>{{ request('kelas') ? 'Download Excel (' . request('kelas') . ')' : 'Download Excel' }}</span>
+                </a>
                 <a href="{{ route('osis.pilketos.dpt.print', request()->query()) }}" target="_blank" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5 transition-colors">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                     <span>Cetak Kartu Berbarcode</span>

@@ -8,7 +8,6 @@ use App\Models\PilketosDpt;
 use App\Models\PilketosKandidat;
 use App\Models\PilketosPeriode;
 use App\Models\PilketosVote;
-use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -70,12 +69,10 @@ class PilketosOnlineVotingController extends Controller
         $validated = $request->validate([
             'kode_akses' => 'required|string|max:20',
             'nis' => 'required|string|max:50',
-            'tanggal_lahir' => 'required|string|max:30',
         ]);
 
         $nisInput = trim($validated['nis']);
         $kodeInput = strtoupper(trim($validated['kode_akses']));
-        $birthOrNisnInput = trim($validated['tanggal_lahir']);
 
         $rateKey = 'pilketos-online-verify:' . $request->ip() . ':' . strtolower($nisInput);
         if (RateLimiter::tooManyAttempts($rateKey, 5)) {
@@ -120,38 +117,6 @@ class PilketosOnlineVotingController extends Controller
                 'status' => 'already_voted',
                 'message' => "Hak suara Anda sudah tercatat sebelumnya{$via}. Setiap pemilih hanya dapat memilih 1 kali.",
             ], 403);
-        }
-
-        $dbBirth = null;
-        if ($dpt->masterSiswa?->tanggal_lahir) {
-            try {
-                $dbBirth = Carbon::parse($dpt->masterSiswa->tanggal_lahir)->format('Y-m-d');
-            } catch (\Throwable $e) {
-                $dbBirth = null;
-            }
-        }
-
-        $dbNisn = trim((string) ($dpt->nisn ?: $dpt->masterSiswa?->nisn));
-        $birthMatched = false;
-
-        if ($dbBirth !== null) {
-            try {
-                $inputDate = Carbon::parse($birthOrNisnInput)->format('Y-m-d');
-                $birthMatched = hash_equals($dbBirth, $inputDate);
-            } catch (\Throwable $e) {
-                $birthMatched = false;
-            }
-        } elseif ($dbNisn !== '') {
-            $birthMatched = hash_equals($dbNisn, $birthOrNisnInput);
-        }
-
-        if (!$birthMatched) {
-            RateLimiter::hit($rateKey, 300);
-
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Kombinasi NIS dan Tanggal Lahir tidak cocok. Pastikan format tanggal lahir benar.',
-            ], 422);
         }
 
         RateLimiter::clear($rateKey);

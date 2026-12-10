@@ -320,6 +320,7 @@ Route::middleware(['auth', 'role:OSIS|Super Admin|Waka Kesiswaan'])->prefix('pan
     Route::post('/pilketos/dpt/optimize-tokens', [PilketosDptController::class, 'optimizeTokens'])->name('pilketos.dpt.optimize-tokens');
     Route::get('/pilketos/dpt/print-cards', [PilketosDptController::class, 'printCards'])->name('pilketos.dpt.print-cards');
     Route::get('/pilketos/dpt/print', [PilketosDptController::class, 'printCards'])->name('pilketos.dpt.print');
+    Route::get('/pilketos/dpt/export', [PilketosDptController::class, 'exportExcel'])->name('pilketos.dpt.export');
     Route::patch('/pilketos/dpt/{dpt}/reset', [PilketosDptController::class, 'resetStatus'])->name('pilketos.dpt.reset');
     Route::delete('/pilketos/dpt/{dpt}', [PilketosDptController::class, 'destroy'])->name('pilketos.dpt.destroy');
 

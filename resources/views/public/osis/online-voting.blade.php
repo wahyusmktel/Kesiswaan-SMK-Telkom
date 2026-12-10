@@ -72,7 +72,7 @@
                     </span>
                     <h1 class="font-outfit font-black text-2xl text-white">Masuk ke Bilik Online</h1>
                     <p class="text-xs text-slate-400 leading-relaxed">
-                        Khusus siswa yang belum memilih di sekolah. Masukkan <strong>Kode Akses</strong> dari wali kelas beserta <strong>NIS</strong> dan <strong>Tanggal Lahir</strong> Anda.
+                        Khusus siswa yang belum memilih di sekolah. Masukkan <strong>Kode Akses</strong> dari wali kelas beserta <strong>NIS</strong> Anda.
                     </p>
                 </div>
 
@@ -93,14 +93,6 @@
                         </label>
                         <input type="text" x-model="form.nis" required inputmode="numeric" placeholder="Masukkan NIS Anda"
                                class="w-full px-4 py-3 rounded-xl bg-slate-950/90 border border-white/15 text-white font-mono text-sm focus:border-rose-500 focus:ring-2 focus:ring-rose-500/30">
-                    </div>
-
-                    <div>
-                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1.5">
-                            3. Tanggal Lahir Anda
-                        </label>
-                        <input type="date" x-model="form.tanggal_lahir" required
-                               class="w-full px-4 py-3 rounded-xl bg-slate-950/90 border border-white/15 text-white text-sm focus:border-rose-500 focus:ring-2 focus:ring-rose-500/30">
                     </div>
 
                     <button type="submit" :disabled="loading"
@@ -215,8 +207,7 @@
                 errorMsg: '',
                 form: {
                     kode_akses: '',
-                    nis: '',
-                    tanggal_lahir: ''
+                    nis: ''
                 },
                 sessionToken: '',
                 voter: { id: null, nama: '', nis: '', kelas: '', foto: '' },

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Osis;
 
+use App\Exports\PilketosDptRekapExport;
 use App\Http\Controllers\Controller;
 use App\Models\AppSetting;
 use App\Models\MasterGuru;
@@ -13,6 +14,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class PilketosDptController extends Controller
 {
@@ -222,6 +225,24 @@ class PilketosDptController extends Controller
 
         return redirect()->route('osis.pilketos.dpt.index')
             ->with('success', $message);
+    }
+
+    /**
+     * Export Rekapitulasi & Daftar DPT per Kelas ke Excel (.xlsx)
+     */
+    public function exportExcel(Request $request): BinaryFileResponse|RedirectResponse
+    {
+        $periode = PilketosPeriode::active() ?? PilketosPeriode::latest()->first();
+        if (!$periode) {
+            return back()->with('error', 'Periode pemilihan tidak ditemukan.');
+        }
+
+        $kelasFilter = $request->filled('kelas') ? trim((string) $request->kelas) : null;
+        $periodeSlug = Str::slug($periode->nama_periode ?? 'pilketos', '_');
+        $kelasSlug = $kelasFilter ? '_' . Str::slug($kelasFilter, '_') : '';
+        $fileName = "Rekap_DPT_Pilketos_{$periodeSlug}{$kelasSlug}_" . now()->format('Ymd_His') . '.xlsx';
+
+        return Excel::download(new PilketosDptRekapExport($periode, $kelasFilter), $fileName);
     }
 
     /**

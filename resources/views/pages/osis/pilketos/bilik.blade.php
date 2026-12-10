@@ -75,7 +75,7 @@
                     $onlineOpen = $activePeriode->online_voting_enabled;
                     $onlineCode = $activePeriode->online_access_code ?? '-';
                     $onlineUrl = route('pilketos.online');
-                    $waTemplate = "Assalamu'alaikum Wr. Wb.\nBagi siswa/i yang belum melakukan pemilihan Ketua & Wakil Ketua OSIS di sekolah, silakan melakukan *Voting Online Mandiri* melalui link berikut:\n\n🔗 Link: {$onlineUrl}\n🔑 Kode Akses: *{$onlineCode}*\n\nData yang perlu disiapkan:\n1. Kode Akses di atas\n2. NIS masing-masing\n3. Tanggal Lahir (atau NISN)\n\n_Catatan: Hanya berlaku 1x pilih bagi yang belum memilih di bilik sekolah._";
+                    $waTemplate = "Assalamu'alaikum Wr. Wb.\nBagi siswa/i yang belum melakukan pemilihan Ketua & Wakil Ketua OSIS di sekolah, silakan melakukan *Voting Online Mandiri* melalui link berikut:\n\n🔗 Link: {$onlineUrl}\n🔑 Kode Akses: *{$onlineCode}*\n\nData yang perlu disiapkan:\n1. Kode Akses di atas\n2. NIS masing-masing\n\n_Catatan: Hanya berlaku 1x pilih bagi yang belum memilih di bilik sekolah._";
                 @endphp
                 <div class="bg-white rounded-3xl border {{ $onlineOpen ? 'border-emerald-300 shadow-emerald-100' : 'border-gray-200' }} p-6 shadow-sm space-y-4">
                     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -90,7 +90,7 @@
                             </div>
                             <h4 class="text-lg font-black text-gray-900">Bilik Online (Voting Mandiri dari Rumah)</h4>
                             <p class="text-xs text-gray-500 max-w-2xl">
-                                Memungkinkan siswa yang tidak hadir di sekolah untuk memilih secara aman menggunakan <strong>Kode Akses + NIS + Tanggal Lahir</strong>. Semua suara otomatis tercatat pada <strong>Bilik Online</strong>.
+                                Memungkinkan siswa yang tidak hadir di sekolah untuk memilih secara aman menggunakan <strong>Kode Akses + NIS</strong>. Semua suara otomatis tercatat pada <strong>Bilik Online</strong>.
                             </p>
                         </div>
 
