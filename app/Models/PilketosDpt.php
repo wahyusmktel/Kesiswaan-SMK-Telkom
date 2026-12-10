@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
+use Picqer\Barcode\BarcodeGeneratorPNG;
 use Picqer\Barcode\BarcodeGeneratorSVG;
 
 class PilketosDpt extends Model
@@ -51,6 +52,20 @@ class PilketosDpt extends Model
         try {
             $generator = new BarcodeGeneratorSVG();
             return $generator->getBarcode($this->barcode_token, $generator::TYPE_CODE_128, 2, 60);
+        } catch (\Throwable $e) {
+            return '';
+        }
+    }
+
+    /**
+     * Generate 1D Code 128 Barcode as crisp monochrome PNG (base64) for 58mm thermal printers
+     */
+    public function getThermalBarcodePngAttribute(): string
+    {
+        try {
+            $generator = new BarcodeGeneratorPNG();
+            $png = $generator->getBarcode($this->barcode_token, $generator::TYPE_CODE_128, 2, 70, [0, 0, 0]);
+            return base64_encode($png);
         } catch (\Throwable $e) {
             return '';
         }

@@ -7,6 +7,7 @@
     @php
         $printFormat = request('format', 'a4') === 'thermal58' ? 'thermal58' : 'a4';
         $isThermal = $printFormat === 'thermal58';
+        $barcodeOrient = request('orient', 'horizontal') === 'vertical' ? 'vertical' : 'horizontal';
     @endphp
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
@@ -31,19 +32,39 @@
             }
             .thermal-barcode {
                 background: #ffffff !important;
-                padding: 2mm 3mm;
+                padding: 1.5mm 1.5mm;
             }
-            .thermal-barcode svg {
-                width: 100% !important;
-                max-width: 40mm;
-                height: 54px !important;
+            .thermal-barcode img.barcode-horizontal {
+                width: 45mm !important;
+                max-width: 100%;
+                height: 15mm !important;
                 margin: 0 auto;
                 display: block;
-                shape-rendering: crispEdges;
+                image-rendering: pixelated;
+                image-rendering: crisp-edges;
             }
-            .thermal-barcode svg rect {
-                fill: #000000 !important;
-                shape-rendering: crispEdges;
+            .thermal-barcode-vertical-wrap {
+                height: 62mm;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                overflow: hidden;
+                background: #ffffff !important;
+            }
+            .thermal-barcode-vertical-inner {
+                transform: rotate(90deg);
+                transform-origin: center center;
+                width: 58mm;
+                text-align: center;
+                flex-shrink: 0;
+            }
+            .thermal-barcode-vertical-inner img {
+                width: 54mm !important;
+                height: 16mm !important;
+                margin: 0 auto;
+                display: block;
+                image-rendering: pixelated;
+                image-rendering: crisp-edges;
             }
         @endif
         @media print {
@@ -113,7 +134,7 @@
         </div>
 
         <!-- Filter Cetak Per Kelas & Jumlah -->
-        <form method="GET" action="{{ route('osis.pilketos.dpt.print') }}" class="pt-3 border-t border-gray-100 grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-end">
+        <form method="GET" action="{{ route('osis.pilketos.dpt.print') }}" class="pt-3 border-t border-gray-100 grid grid-cols-1 sm:grid-cols-5 gap-2.5 items-end">
             <input type="hidden" name="format" value="{{ $printFormat }}">
             <div>
                 <label class="block text-[11px] font-bold text-gray-500 mb-1">Cetak Per Kelas / Unit</label>
@@ -142,6 +163,15 @@
                     <option value="20" {{ request('limit') == '20' ? 'selected' : '' }}>20 Slip Teratas</option>
                 </select>
             </div>
+            @if($isThermal)
+                <div>
+                    <label class="block text-[11px] font-bold text-gray-500 mb-1">Posisi Barcode (C58BT)</label>
+                    <select name="orient" onchange="this.form.submit()" class="w-full px-3 py-2 rounded-xl border-gray-200 text-xs focus:border-rose-500 focus:ring focus:ring-rose-200">
+                        <option value="horizontal" {{ $barcodeOrient === 'horizontal' ? 'selected' : '' }}>Horizontal (45mm)</option>
+                        <option value="vertical" {{ $barcodeOrient === 'vertical' ? 'selected' : '' }}>Vertikal 90° (Besar / Mudah Scan)</option>
+                    </select>
+                </div>
+            @endif
             <div class="flex items-center gap-2">
                 <button type="submit" class="flex-1 py-2 px-3 bg-gray-800 hover:bg-gray-900 text-white rounded-xl text-xs font-bold transition-colors">
                     Terapkan
@@ -179,12 +209,31 @@
                     </div>
 
                     <div class="py-1 text-center">
-                        <div class="thermal-barcode">
-                            {!! $v->barcode_svg !!}
-                        </div>
-                        <div class="font-mono text-[9.5px] font-black tracking-widest mt-1">
-                            {{ $v->barcode_token }}
-                        </div>
+                        @if($barcodeOrient === 'vertical')
+                            <div class="thermal-barcode-vertical-wrap">
+                                <div class="thermal-barcode-vertical-inner">
+                                    @if($v->thermal_barcode_png)
+                                        <img src="data:image/png;base64,{{ $v->thermal_barcode_png }}" alt="{{ $v->barcode_token }}">
+                                    @else
+                                        {!! $v->barcode_svg !!}
+                                    @endif
+                                    <div class="font-mono text-[10px] font-black tracking-widest mt-1">
+                                        {{ $v->barcode_token }}
+                                    </div>
+                                </div>
+                            </div>
+                        @else
+                            <div class="thermal-barcode">
+                                @if($v->thermal_barcode_png)
+                                    <img class="barcode-horizontal" src="data:image/png;base64,{{ $v->thermal_barcode_png }}" alt="{{ $v->barcode_token }}">
+                                @else
+                                    {!! $v->barcode_svg !!}
+                                @endif
+                            </div>
+                            <div class="font-mono text-[9.5px] font-black tracking-widest mt-1">
+                                {{ $v->barcode_token }}
+                            </div>
+                        @endif
                     </div>
 
                     <div class="text-center text-[8px] leading-tight mt-1 pt-1 border-t border-dotted border-black">
