@@ -342,6 +342,7 @@ Route::middleware(['auth', 'role:OSIS|Super Admin|Waka Kesiswaan'])->prefix('pan
     Route::delete('/pilketos/bilik/{bilik}', [\App\Http\Controllers\Osis\PilketosBilikController::class, 'destroy'])->name('pilketos.bilik.destroy');
     Route::patch('/pilketos/bilik/online/toggle', [\App\Http\Controllers\Osis\PilketosBilikController::class, 'toggleOnlineVoting'])->name('pilketos.bilik.online.toggle');
     Route::post('/pilketos/bilik/online/regenerate', [\App\Http\Controllers\Osis\PilketosBilikController::class, 'regenerateOnlineCode'])->name('pilketos.bilik.online.regenerate');
+    Route::get('/pilketos/bilik/online/unvoted-pdf', [\App\Http\Controllers\Osis\PilketosBilikController::class, 'downloadUnvotedPdf'])->name('pilketos.bilik.online.unvoted-pdf');
 });
 // Happiness Meter (Public API)
 Route::prefix('api/happiness')->name('happiness.')->group(function () {

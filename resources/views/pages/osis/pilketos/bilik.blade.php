@@ -139,9 +139,134 @@
                         <div class="lg:col-span-3 flex justify-end">
                             <button type="button"
                                     onclick="navigator.clipboard.writeText(@js($waTemplate)); this.innerText='Template WA Tersalin!'; setTimeout(() => this.innerText='Salin Pesan Grup WA', 1800);"
-                                    class="w-full px-4 py-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold transition">
-                                Salin Pesan Grup WA
+                                    class="w-full px-4 py-3 rounded-md bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold transition">
+                                Salin Pesan Grup WA (Umum)
                             </button>
+                        </div>
+                    </div>
+
+                    {{-- Broadcast Wali Kelas Per Kelas (Daftar Siswa Belum Memilih + PDF) --}}
+                    <div class="pt-4 border-t border-gray-100 space-y-4"
+                         x-data="kelasBroadcastWidget(@js($kelasBroadcastData), @js($onlineUrl), @js($onlineCode), @js(route('osis.pilketos.bilik.online.unvoted-pdf')))">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                            <div>
+                                <h5 class="text-sm font-black text-gray-900">Broadcast Wali Kelas Per Kelas (Siswa Belum Memilih)</h5>
+                                <p class="text-xs text-gray-500">
+                                    Pilih kelas untuk menyalin pesan WA lengkap dengan daftar nama &amp; NIS siswa yang belum memilih, atau unduh file PDF siap kirim ke grup WA kelas.
+                                </p>
+                            </div>
+                            <span class="text-[11px] font-semibold text-gray-500 font-mono shrink-0" x-text="classes.length + ' kelas terdaftar'"></span>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                            {{-- Searchable Class Selector --}}
+                            <div class="lg:col-span-5 relative" @click.outside="open = false">
+                                <label class="block text-[11px] font-bold uppercase tracking-wider text-gray-500 mb-1.5">
+                                    Cari &amp; Pilih Kelas
+                                </label>
+                                <div class="relative">
+                                    <svg class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                                    <input type="text"
+                                           x-model="search"
+                                           @focus="open = true"
+                                           @input="open = true"
+                                           placeholder="Ketik nama kelas (mis. XII RPL 1)..."
+                                           class="w-full pl-9 pr-9 py-2.5 rounded-md border border-gray-300 text-xs font-semibold text-gray-800 bg-white focus:border-rose-500 focus:ring-rose-500">
+                                    <button type="button"
+                                            x-show="search || selected"
+                                            @click="clearSelection()"
+                                            class="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-sm font-bold"
+                                            title="Bersihkan pilihan">&times;</button>
+                                </div>
+
+                                <div x-show="open" x-cloak
+                                     class="absolute z-30 mt-1 w-full bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-y-auto divide-y divide-gray-100">
+                                    <template x-for="item in filteredClasses" :key="item.kelas">
+                                        <button type="button"
+                                                @click="selectClass(item)"
+                                                class="w-full px-3.5 py-2.5 text-left hover:bg-rose-50/70 flex items-center justify-between gap-2 transition-colors"
+                                                :class="selected && selected.kelas === item.kelas ? 'bg-rose-50' : ''">
+                                            <div>
+                                                <div class="text-xs font-bold text-gray-800" x-text="item.kelas"></div>
+                                                <div class="text-[11px] text-gray-500" x-text="'Total: ' + item.total + ' • Sudah: ' + item.sudah"></div>
+                                            </div>
+                                            <span class="px-2 py-0.5 rounded text-[10px] font-bold shrink-0"
+                                                  :class="item.belum_count > 0 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'"
+                                                  x-text="item.belum_count > 0 ? (item.belum_count + ' belum memilih') : '100% selesai'">
+                                            </span>
+                                        </button>
+                                    </template>
+                                    <div x-show="filteredClasses.length === 0" class="px-3.5 py-4 text-center text-xs text-gray-400">
+                                        Kelas tidak ditemukan.
+                                    </div>
+                                </div>
+
+                                {{-- Ringkasan Kelas Terpilih --}}
+                                <template x-if="selected">
+                                    <div class="mt-3 p-3.5 rounded-md bg-gray-50 border border-gray-200 space-y-2.5">
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-xs font-black text-gray-800" x-text="'Kelas ' + selected.kelas"></span>
+                                            <span class="px-2 py-0.5 rounded text-[10px] font-bold"
+                                                  :class="selected.belum_count > 0 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'"
+                                                  x-text="selected.belum_count > 0 ? (selected.belum_count + ' Belum Memilih') : 'Semua Sudah Memilih'">
+                                            </span>
+                                        </div>
+                                        <div class="grid grid-cols-3 gap-2 text-center">
+                                            <div class="bg-white rounded border border-gray-200 py-1.5">
+                                                <div class="text-[10px] text-gray-400 font-bold uppercase">Total</div>
+                                                <div class="text-sm font-black text-gray-800 font-mono" x-text="selected.total"></div>
+                                            </div>
+                                            <div class="bg-white rounded border border-emerald-200 py-1.5">
+                                                <div class="text-[10px] text-emerald-600 font-bold uppercase">Sudah</div>
+                                                <div class="text-sm font-black text-emerald-700 font-mono" x-text="selected.sudah"></div>
+                                            </div>
+                                            <div class="bg-white rounded border border-rose-200 py-1.5">
+                                                <div class="text-[10px] text-rose-600 font-bold uppercase">Belum</div>
+                                                <div class="text-sm font-black text-rose-700 font-mono" x-text="selected.belum_count"></div>
+                                            </div>
+                                        </div>
+
+                                        {{-- Tombol Salin Pesan WA Per Kelas --}}
+                                        <div class="space-y-2 pt-1">
+                                            <button type="button"
+                                                    @click="copyClassWa()"
+                                                    :disabled="selected.belum_count === 0"
+                                                    class="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-md bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white text-xs font-semibold shadow-sm transition-colors">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+                                                <span x-text="copied ? 'Pesan WA Kelas Tersalin!' : ('Salin Pesan Grup WA — ' + selected.kelas)"></span>
+                                            </button>
+
+                                            {{-- Tombol Download PDF Daftar Belum Memilih Per Kelas --}}
+                                            <a :href="pdfBaseUrl + '?kelas=' + encodeURIComponent(selected.kelas)"
+                                               class="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-md bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold transition-colors">
+                                                <svg class="w-4 h-4 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                                <span x-text="'Download PDF Belum Memilih (' + selected.kelas + ')'"></span>
+                                            </a>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+
+                            {{-- Preview Pesan WA Siap Pakai --}}
+                            <div class="lg:col-span-7">
+                                <label class="block text-[11px] font-bold uppercase tracking-wider text-gray-500 mb-1.5">
+                                    Pratinjau Pesan Broadcast Grup WA
+                                </label>
+                                <template x-if="!selected">
+                                    <div class="rounded-md border border-dashed border-gray-300 bg-gray-50/70 p-6 text-center text-xs text-gray-500">
+                                        Pilih salah satu kelas di sebelah kiri untuk melihat pratinjau pesan WA (beserta daftar Nama &amp; NIS siswa yang belum memilih) serta mengunduh dokumen PDF kelas.
+                                    </div>
+                                </template>
+                                <template x-if="selected && selected.belum_count === 0">
+                                    <div class="rounded-md border border-emerald-200 bg-emerald-50 p-5 text-center space-y-1">
+                                        <div class="text-sm font-black text-emerald-800" x-text="'Kelas ' + selected.kelas + ' sudah 100% memilih!'"></div>
+                                        <p class="text-xs text-emerald-700">Tidak ada siswa yang belum memilih pada kelas ini. Anda tetap bisa mengunduh PDF konfirmasi jika diperlukan.</p>
+                                    </div>
+                                </template>
+                                <template x-if="selected && selected.belum_count > 0">
+                                    <pre class="rounded-md border border-gray-200 bg-slate-900 text-slate-100 p-4 text-[11px] leading-relaxed font-mono whitespace-pre-wrap max-h-72 overflow-y-auto" x-text="buildWaMessage()"></pre>
+                                </template>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -330,4 +455,68 @@
 
         </div>
     </div>
+
+    <script>
+        function kelasBroadcastWidget(classes, onlineUrl, onlineCode, pdfBaseUrl) {
+            return {
+                classes: classes || [],
+                onlineUrl: onlineUrl || '',
+                onlineCode: onlineCode || '-',
+                pdfBaseUrl: pdfBaseUrl || '',
+                search: '',
+                open: false,
+                selected: null,
+                copied: false,
+
+                get filteredClasses() {
+                    const q = (this.search || '').trim().toLowerCase();
+                    if (!q) return this.classes;
+                    return this.classes.filter(c => (c.kelas || '').toLowerCase().includes(q));
+                },
+
+                selectClass(item) {
+                    this.selected = item;
+                    this.search = item.kelas;
+                    this.open = false;
+                    this.copied = false;
+                },
+
+                clearSelection() {
+                    this.selected = null;
+                    this.search = '';
+                    this.open = false;
+                    this.copied = false;
+                },
+
+                buildWaMessage() {
+                    if (!this.selected) return '';
+                    const lines = (this.selected.belum_list || []).map((s, idx) =>
+                        `${idx + 1}. Nama : ${s.nama} | NIS : ${s.nis}`
+                    );
+                    const daftar = lines.join('\n');
+
+                    return `Assalamu'alaikum Wr. Wb.\n` +
+                        `Yth. Bapak/Ibu Wali Kelas & Siswa/i *Kelas ${this.selected.kelas}*,\n\n` +
+                        `Bagi siswa/i *Kelas ${this.selected.kelas}* di bawah ini yang belum melakukan pemilihan Ketua & Wakil Ketua OSIS di sekolah, silakan segera melakukan *Voting Online Mandiri* melalui link berikut:\n\n` +
+                        `🔗 Link: ${this.onlineUrl}\n` +
+                        `🔑 Kode Akses: *${this.onlineCode}*\n\n` +
+                        `Data yang perlu disiapkan:\n` +
+                        `1. Kode Akses di atas\n` +
+                        `2. NIS masing-masing (tertera pada daftar di bawah)\n\n` +
+                        `*Daftar Siswa Belum Memilih (Kelas ${this.selected.kelas}):*\n` +
+                        `${daftar}\n\n` +
+                        `_Catatan: Hanya berlaku 1x pilih bagi yang belum memilih di bilik sekolah._`;
+                },
+
+                copyClassWa() {
+                    if (!this.selected || this.selected.belum_count === 0) return;
+                    const text = this.buildWaMessage();
+                    navigator.clipboard.writeText(text).then(() => {
+                        this.copied = true;
+                        setTimeout(() => { this.copied = false; }, 2000);
+                    });
+                }
+            };
+        }
+    </script>
 </x-app-layout>

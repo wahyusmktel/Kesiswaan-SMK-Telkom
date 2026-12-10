@@ -3,12 +3,17 @@
 namespace App\Http\Controllers\Osis;
 
 use App\Http\Controllers\Controller;
+use App\Models\AppSetting;
 use App\Models\PilketosBilik;
+use App\Models\PilketosDpt;
 use App\Models\PilketosPeriode;
 use App\Models\PilketosVote;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class PilketosBilikController extends Controller
@@ -35,12 +40,43 @@ class PilketosBilikController extends Controller
             ]);
         }
 
+        $kelasBroadcastData = collect();
+        if ($activePeriode) {
+            $allSiswaDpt = PilketosDpt::where('pilketos_periode_id', $activePeriode->id)
+                ->where('tipe_pemilih', 'siswa')
+                ->orderBy('kelas')
+                ->orderBy('nama_pemilih')
+                ->get(['id', 'kelas', 'nama_pemilih', 'nis', 'status_memilih']);
+
+            $kelasBroadcastData = $allSiswaDpt
+                ->groupBy(fn ($d) => $d->kelas ?: 'Umum')
+                ->map(function ($items, $kelas) {
+                    $belum = $items
+                        ->where('status_memilih', '!=', 'sudah_memilih')
+                        ->values()
+                        ->map(fn ($s) => [
+                            'nama' => $s->nama_pemilih,
+                            'nis' => (string) $s->nis,
+                        ]);
+
+                    return [
+                        'kelas' => (string) $kelas,
+                        'total' => $items->count(),
+                        'sudah' => $items->where('status_memilih', 'sudah_memilih')->count(),
+                        'belum_count' => $belum->count(),
+                        'belum_list' => $belum->all(),
+                    ];
+                })
+                ->values();
+        }
+
         return view('pages.osis.pilketos.bilik', compact(
             'biliks',
             'activePeriode',
             'votesByBilik',
             'nextNumber',
-            'onlineVoteCount'
+            'onlineVoteCount',
+            'kelasBroadcastData'
         ));
     }
 
@@ -191,5 +227,52 @@ class PilketosBilikController extends Controller
 
         return redirect()->route('osis.pilketos.bilik.index')
             ->with('success', "Kode Akses Bilik Online berhasil diperbarui menjadi: {$newCode}");
+    }
+
+    public function downloadUnvotedPdf(Request $request): Response|RedirectResponse
+    {
+        $validated = $request->validate([
+            'kelas' => 'required|string|max:100',
+        ]);
+
+        $periode = PilketosPeriode::active() ?? PilketosPeriode::latest()->first();
+        if (!$periode) {
+            return redirect()->route('osis.pilketos.bilik.index')
+                ->withErrors(['Periode Pilketos aktif belum ditemukan.']);
+        }
+
+        $kelas = trim($validated['kelas']);
+        $appSetting = AppSetting::first();
+
+        $allInClass = PilketosDpt::where('pilketos_periode_id', $periode->id)
+            ->where('tipe_pemilih', 'siswa')
+            ->where('kelas', $kelas)
+            ->orderBy('nama_pemilih')
+            ->get();
+
+        $unvotedStudents = $allInClass
+            ->where('status_memilih', '!=', 'sudah_memilih')
+            ->values();
+
+        $totalSiswa = $allInClass->count();
+        $sudahCount = $allInClass->where('status_memilih', 'sudah_memilih')->count();
+        $belumCount = $unvotedStudents->count();
+
+        $pdf = Pdf::loadView('pages.osis.pilketos.bilik-online-unvoted-pdf', [
+            'appSetting' => $appSetting,
+            'periode' => $periode,
+            'kelas' => $kelas,
+            'unvotedStudents' => $unvotedStudents,
+            'totalSiswa' => $totalSiswa,
+            'sudahCount' => $sudahCount,
+            'belumCount' => $belumCount,
+            'onlineUrl' => route('pilketos.online'),
+            'onlineCode' => $periode->online_access_code ?: '-',
+        ])->setPaper('a4', 'portrait');
+
+        $slugKelas = Str::slug($kelas, '_');
+        $fileName = "Daftar_Belum_Memilih_{$slugKelas}_" . now()->format('Ymd_Hi') . '.pdf';
+
+        return $pdf->download($fileName);
     }
 }
