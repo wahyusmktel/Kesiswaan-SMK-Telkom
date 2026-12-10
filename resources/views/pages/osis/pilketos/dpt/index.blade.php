@@ -1,33 +1,46 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div>
-                <h2 class="font-bold text-2xl text-gray-800 leading-tight">Daftar Pemilih Tetap (DPT) &amp; Barcode</h2>
-                <p class="text-xs text-gray-500 mt-1">Kelola data pemilih, generate token barcode unik 1D fisik, dan cetak kartu pemilih</p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-                <a href="{{ route('osis.pilketos.dpt.export', request()->only('kelas')) }}" class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5 transition-colors" title="Download rekap DPT &amp; status memilih per kelas dalam format Excel (.xlsx)">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                    <span>{{ request('kelas') ? 'Download Excel (' . request('kelas') . ')' : 'Download Excel' }}</span>
-                </a>
-                <a href="{{ route('osis.pilketos.dpt.print', request()->query()) }}" target="_blank" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5 transition-colors">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-                    <span>Cetak Kartu Berbarcode</span>
-                </a>
-                <button type="button" onclick="document.getElementById('modal-manual-dpt').classList.remove('hidden')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5 transition-colors">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
-                    <span>Tambah Manual</span>
-                </button>
-                <button type="button" onclick="document.getElementById('modal-generate-dpt').classList.remove('hidden')" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5 transition-colors">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                    <span>Generate DPT</span>
-                </button>
-            </div>
+        <div>
+            <h2 class="font-bold text-lg text-gray-800 leading-tight">Daftar Pemilih Tetap (DPT) &amp; Barcode</h2>
+            <p class="text-xs text-gray-500">Kelola data pemilih, generate token barcode unik 1D fisik, dan cetak kartu pemilih</p>
         </div>
     </x-slot>
 
     <div class="py-6 w-full" x-data="dptSelection(@js($dpts->pluck('id')->values()))">
-        <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6">
+        <div class="w-full px-4 sm:px-6 lg:px-8 space-y-5">
+
+            <!-- Action Toolbar -->
+            <div class="bg-white rounded-xl border border-gray-200/80 px-4 py-3 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-md bg-rose-50 text-rose-700 border border-rose-200/70 text-[11px] font-bold">
+                        {{ $periode?->nama_periode ?? 'Periode Belum Aktif' }}
+                    </span>
+                    <span class="text-xs text-gray-500 hidden md:inline">Aksi cepat pengelolaan DPT &amp; ekspor data</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <a href="{{ route('osis.pilketos.dpt.export', request()->only('kelas')) }}"
+                       class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold transition-colors"
+                       title="Download rekap DPT &amp; status memilih per kelas dalam format Excel (.xlsx)">
+                        <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                        <span>{{ request('kelas') ? 'Download Excel (' . request('kelas') . ')' : 'Download Excel' }}</span>
+                    </a>
+                    <a href="{{ route('osis.pilketos.dpt.print', request()->query()) }}" target="_blank"
+                       class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold transition-colors">
+                        <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                        <span>Cetak Kartu Berbarcode</span>
+                    </a>
+                    <button type="button" onclick="document.getElementById('modal-manual-dpt').classList.remove('hidden')"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 text-xs font-semibold transition-colors">
+                        <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                        <span>Tambah Manual</span>
+                    </button>
+                    <button type="button" onclick="document.getElementById('modal-generate-dpt').classList.remove('hidden')"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-rose-600 hover:bg-rose-700 text-white border border-rose-600 text-xs font-semibold shadow-sm transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                        <span>Generate DPT</span>
+                    </button>
+                </div>
+            </div>
 
             @if(session('success'))
                 <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold flex items-center gap-2">
