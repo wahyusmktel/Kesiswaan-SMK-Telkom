@@ -37,7 +37,7 @@
             .thermal-barcode img.barcode-horizontal {
                 width: 44mm !important;
                 max-width: 100%;
-                height: 18mm !important;
+                height: 12mm !important;
                 margin: 0 auto;
                 display: block;
                 image-rendering: pixelated;
@@ -167,8 +167,8 @@
                 <div>
                     <label class="block text-[11px] font-bold text-gray-500 mb-1">Posisi Barcode (C58BT)</label>
                     <select name="orient" onchange="this.form.submit()" class="w-full px-3 py-2 rounded-xl border-gray-200 text-xs focus:border-rose-500 focus:ring focus:ring-rose-200">
-                        <option value="horizontal" {{ $barcodeOrient === 'horizontal' ? 'selected' : '' }}>Horizontal (45mm)</option>
-                        <option value="vertical" {{ $barcodeOrient === 'vertical' ? 'selected' : '' }}>Vertikal 90° (Besar / Mudah Scan)</option>
+                        <option value="horizontal" {{ $barcodeOrient === 'horizontal' ? 'selected' : '' }}>Horizontal (44mm x 12mm)</option>
+                        <option value="vertical" {{ $barcodeOrient === 'vertical' ? 'selected' : '' }}>Vertikal 90° (Rekomendasi C58BT - Lancar)</option>
                     </select>
                 </div>
             @endif

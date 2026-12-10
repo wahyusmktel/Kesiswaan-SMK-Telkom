@@ -165,6 +165,9 @@
                 <input type="text"
                        x-ref="barcodeInput"
                        x-model="barcodeCode"
+                       @keydown.tab.prevent="if (barcodeCode.trim().length > 0) submitBarcode()"
+                       @blur="setTimeout(() => { if (isRegistered && viewState === 'standby' && !showErrorModal) $refs.barcodeInput?.focus(); }, 120)"
+                       autofocus
                        placeholder="Menunggu scan barcode atau ketik token..."
                        autocomplete="off"
                        class="w-full bg-slate-900/90 border-2 border-white/10 focus:border-rose-500 rounded-2xl py-4 px-5 text-center font-mono-num text-lg text-white tracking-widest placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-rose-500/20 shadow-xl transition-all">
@@ -387,6 +390,28 @@
                 initApp() {
                     document.addEventListener('fullscreenchange', () => {
                         this.isFullscreen = Boolean(document.fullscreenElement);
+                        this.focusBarcodeInput();
+                    });
+                    window.addEventListener('focus', () => {
+                        this.focusBarcodeInput();
+                    });
+                    window.addEventListener('keydown', (e) => {
+                        if (!this.isRegistered || this.viewState !== 'standby' || this.showErrorModal || this.isLoading) {
+                            return;
+                        }
+                        const input = this.$refs.barcodeInput;
+                        if (!input) return;
+
+                        if (document.activeElement !== input) {
+                            if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                                e.preventDefault();
+                                this.barcodeCode += e.key;
+                                input.focus();
+                            } else if ((e.key === 'Enter' || e.key === 'Tab') && this.barcodeCode.trim().length > 0) {
+                                e.preventDefault();
+                                this.submitBarcode();
+                            }
+                        }
                     });
                     this.focusBarcodeInput();
                 },
@@ -466,6 +491,11 @@
                         this.$nextTick(() => {
                             this.$refs.barcodeInput.focus();
                         });
+                        setTimeout(() => {
+                            if (this.isRegistered && this.viewState === 'standby' && !this.showErrorModal) {
+                                this.$refs.barcodeInput?.focus();
+                            }
+                        }, 80);
                     }
                 },
 

@@ -64,7 +64,7 @@ class PilketosDpt extends Model
     {
         try {
             $generator = new BarcodeGeneratorPNG();
-            $png = $generator->getBarcode($this->barcode_token, $generator::TYPE_CODE_128, 3, 80, [0, 0, 0]);
+            $png = $generator->getBarcode($this->barcode_token, $generator::TYPE_CODE_128, 2, 52, [0, 0, 0]);
             return base64_encode($png);
         } catch (\Throwable $e) {
             return '';
