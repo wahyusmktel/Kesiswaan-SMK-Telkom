@@ -27,12 +27,20 @@ class PilketosBilikController extends Controller
         }
 
         $nextNumber = PilketosBilik::nextUrutan();
+        $onlineVoteCount = (int) ($votesByBilik->get('Bilik Online', 0));
+
+        if ($activePeriode && empty($activePeriode->online_access_code)) {
+            $activePeriode->update([
+                'online_access_code' => PilketosPeriode::generateOnlineAccessCode(),
+            ]);
+        }
 
         return view('pages.osis.pilketos.bilik', compact(
             'biliks',
             'activePeriode',
             'votesByBilik',
-            'nextNumber'
+            'nextNumber',
+            'onlineVoteCount'
         ));
     }
 
@@ -146,5 +154,42 @@ class PilketosBilikController extends Controller
 
         return redirect()->route('osis.pilketos.bilik.index')
             ->with('success', "{$nama} berhasil dihapus.");
+    }
+
+    public function toggleOnlineVoting(): RedirectResponse
+    {
+        $periode = PilketosPeriode::active() ?? PilketosPeriode::latest()->first();
+        if (!$periode) {
+            return redirect()->route('osis.pilketos.bilik.index')
+                ->withErrors(['Periode Pilketos aktif belum ditemukan.']);
+        }
+
+        $nextState = !$periode->online_voting_enabled;
+        $code = $periode->online_access_code ?: PilketosPeriode::generateOnlineAccessCode();
+
+        $periode->update([
+            'online_voting_enabled' => $nextState,
+            'online_access_code' => $code,
+        ]);
+
+        $statusLabel = $nextState ? 'DIBUKA' : 'DITUTUP';
+
+        return redirect()->route('osis.pilketos.bilik.index')
+            ->with('success', "Bilik Online berhasil {$statusLabel}. Kode Akses: {$code}");
+    }
+
+    public function regenerateOnlineCode(): RedirectResponse
+    {
+        $periode = PilketosPeriode::active() ?? PilketosPeriode::latest()->first();
+        if (!$periode) {
+            return redirect()->route('osis.pilketos.bilik.index')
+                ->withErrors(['Periode Pilketos aktif belum ditemukan.']);
+        }
+
+        $newCode = PilketosPeriode::generateOnlineAccessCode();
+        $periode->update(['online_access_code' => $newCode]);
+
+        return redirect()->route('osis.pilketos.bilik.index')
+            ->with('success', "Kode Akses Bilik Online berhasil diperbarui menjadi: {$newCode}");
     }
 }

@@ -69,6 +69,84 @@
                 </div>
             </div>
 
+            {{-- Kontrol Bilik Online (Pemilih dari Rumah) --}}
+            @if($activePeriode)
+                @php
+                    $onlineOpen = $activePeriode->online_voting_enabled;
+                    $onlineCode = $activePeriode->online_access_code ?? '-';
+                    $onlineUrl = route('pilketos.online');
+                    $waTemplate = "Assalamu'alaikum Wr. Wb.\nBagi siswa/i yang belum melakukan pemilihan Ketua & Wakil Ketua OSIS di sekolah, silakan melakukan *Voting Online Mandiri* melalui link berikut:\n\n🔗 Link: {$onlineUrl}\n🔑 Kode Akses: *{$onlineCode}*\n\nData yang perlu disiapkan:\n1. Kode Akses di atas\n2. NIS masing-masing\n3. Tanggal Lahir (atau NISN)\n\n_Catatan: Hanya berlaku 1x pilih bagi yang belum memilih di bilik sekolah._";
+                @endphp
+                <div class="bg-white rounded-3xl border {{ $onlineOpen ? 'border-emerald-300 shadow-emerald-100' : 'border-gray-200' }} p-6 shadow-sm space-y-4">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2.5 flex-wrap">
+                                <span class="px-2.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wider {{ $onlineOpen ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-600' }}">
+                                    {{ $onlineOpen ? '● Bilik Online DIBUKA' : '○ Bilik Online DITUTUP' }}
+                                </span>
+                                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 font-mono">
+                                    Suara Masuk: {{ number_format($onlineVoteCount) }}
+                                </span>
+                            </div>
+                            <h4 class="text-lg font-black text-gray-900">Bilik Online (Voting Mandiri dari Rumah)</h4>
+                            <p class="text-xs text-gray-500 max-w-2xl">
+                                Memungkinkan siswa yang tidak hadir di sekolah untuk memilih secara aman menggunakan <strong>Kode Akses + NIS + Tanggal Lahir</strong>. Semua suara otomatis tercatat pada <strong>Bilik Online</strong>.
+                            </p>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                            <a href="{{ $onlineUrl }}" target="_blank"
+                               class="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold transition">
+                                Buka Halaman ↗
+                            </a>
+                            <form action="{{ route('osis.pilketos.bilik.online.toggle') }}" method="POST">
+                                @csrf
+                                @method('PATCH')
+                                <button type="submit"
+                                        class="px-5 py-2.5 rounded-xl text-xs font-bold text-white shadow-sm transition {{ $onlineOpen ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-600 hover:bg-emerald-700' }}">
+                                    {{ $onlineOpen ? 'Tutup Bilik Online' : 'Buka Bilik Online' }}
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 pt-3 border-t border-gray-100 items-center">
+                        <div class="lg:col-span-5 bg-gray-50 rounded-2xl p-3.5 border border-gray-200 flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Link Voting Online</div>
+                                <div class="text-xs font-mono text-gray-700 truncate">{{ $onlineUrl }}</div>
+                            </div>
+                            <button type="button"
+                                    onclick="navigator.clipboard.writeText(@js($onlineUrl)); this.innerText='Tersalin!'; setTimeout(() => this.innerText='Salin Link', 1500);"
+                                    class="px-3 py-1.5 rounded-lg bg-white border border-gray-200 hover:bg-gray-100 text-[11px] font-bold text-gray-700 shrink-0">
+                                Salin Link
+                            </button>
+                        </div>
+
+                        <div class="lg:col-span-4 bg-amber-50 rounded-2xl p-3.5 border border-amber-200 flex items-center justify-between gap-3">
+                            <div>
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-amber-700">Kode Akses (Grup Wali Kelas)</div>
+                                <div class="text-lg font-black font-mono tracking-widest text-amber-900">{{ $onlineCode }}</div>
+                            </div>
+                            <form action="{{ route('osis.pilketos.bilik.online.regenerate') }}" method="POST" onsubmit="return confirm('Ganti Kode Akses Bilik Online? Kode lama tidak akan bisa dipakai lagi.')">
+                                @csrf
+                                <button type="submit" class="px-3 py-1.5 rounded-lg bg-white border border-amber-300 hover:bg-amber-100 text-[11px] font-bold text-amber-800">
+                                    Ganti Kode
+                                </button>
+                            </form>
+                        </div>
+
+                        <div class="lg:col-span-3 flex justify-end">
+                            <button type="button"
+                                    onclick="navigator.clipboard.writeText(@js($waTemplate)); this.innerText='Template WA Tersalin!'; setTimeout(() => this.innerText='Salin Pesan Grup WA', 1800);"
+                                    class="w-full px-4 py-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold transition">
+                                Salin Pesan Grup WA
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
             {{-- Form Tambah Bilik & Generate Otomatis --}}
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
                 <div class="lg:col-span-8 bg-white rounded-2xl border border-gray-200 p-5 shadow-sm">

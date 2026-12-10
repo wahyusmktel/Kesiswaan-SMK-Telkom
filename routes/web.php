@@ -275,6 +275,11 @@ Route::prefix('osis')->group(function () {
     Route::post('/bilik-suara/scan', [PilketosBoothController::class, 'scanBarcode'])->name('pilketos.booth.scan');
     Route::post('/bilik-suara/submit', [PilketosBoothController::class, 'submitBallot'])->name('pilketos.booth.submit');
     Route::post('/bilik-suara/cancel', [PilketosBoothController::class, 'cancelSession'])->name('pilketos.booth.cancel');
+
+    // Bilik Online Mandiri (Untuk Siswa yang Berhalangan Hadir di Sekolah)
+    Route::get('/voting-online', [\App\Http\Controllers\Public\PilketosOnlineVotingController::class, 'index'])->name('pilketos.online');
+    Route::post('/voting-online/verify', [\App\Http\Controllers\Public\PilketosOnlineVotingController::class, 'verify'])->name('pilketos.online.verify');
+    Route::post('/voting-online/submit', [\App\Http\Controllers\Public\PilketosOnlineVotingController::class, 'submit'])->name('pilketos.online.submit');
 });
 
 // Alias singkat /pilketos
@@ -333,6 +338,8 @@ Route::middleware(['auth', 'role:OSIS|Super Admin|Waka Kesiswaan'])->prefix('pan
     Route::patch('/pilketos/bilik/{bilik}/activate', [\App\Http\Controllers\Osis\PilketosBilikController::class, 'activate'])->name('pilketos.bilik.activate');
     Route::patch('/pilketos/bilik/{bilik}/reset-device', [\App\Http\Controllers\Osis\PilketosBilikController::class, 'resetDevice'])->name('pilketos.bilik.reset-device');
     Route::delete('/pilketos/bilik/{bilik}', [\App\Http\Controllers\Osis\PilketosBilikController::class, 'destroy'])->name('pilketos.bilik.destroy');
+    Route::patch('/pilketos/bilik/online/toggle', [\App\Http\Controllers\Osis\PilketosBilikController::class, 'toggleOnlineVoting'])->name('pilketos.bilik.online.toggle');
+    Route::post('/pilketos/bilik/online/regenerate', [\App\Http\Controllers\Osis\PilketosBilikController::class, 'regenerateOnlineCode'])->name('pilketos.bilik.online.regenerate');
 });
 // Happiness Meter (Public API)
 Route::prefix('api/happiness')->name('happiness.')->group(function () {

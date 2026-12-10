@@ -16,7 +16,19 @@ class PilketosPeriode extends Model
         'tgl_mulai_voting' => 'datetime',
         'tgl_selesai_voting' => 'datetime',
         'is_active' => 'boolean',
+        'online_voting_enabled' => 'boolean',
     ];
+
+    public static function generateOnlineAccessCode(): string
+    {
+        $chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        $code = '';
+        for ($i = 0; $i < 6; $i++) {
+            $code .= $chars[random_int(0, strlen($chars) - 1)];
+        }
+
+        return $code;
+    }
 
     public static function active(): ?self
     {
