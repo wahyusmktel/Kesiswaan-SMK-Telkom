@@ -30,6 +30,16 @@ class PilketosDptController extends Controller
             $query->where('status_memilih', $request->status);
         }
 
+        if ($request->filled('ids')) {
+            $ids = is_array($request->ids)
+                ? $request->ids
+                : explode(',', (string) $request->ids);
+            $ids = array_values(array_filter(array_map('intval', $ids)));
+            if (!empty($ids)) {
+                $query->whereIn('id', $ids);
+            }
+        }
+
         if ($request->filled('kelas')) {
             $query->where('kelas', $request->kelas);
         }
@@ -217,6 +227,16 @@ class PilketosDptController extends Controller
         $query = PilketosDpt::query();
         if ($periode) {
             $query->where('pilketos_periode_id', $periode->id);
+        }
+
+        if ($request->filled('ids')) {
+            $ids = is_array($request->ids)
+                ? $request->ids
+                : explode(',', (string) $request->ids);
+            $ids = array_values(array_filter(array_map('intval', $ids)));
+            if (!empty($ids)) {
+                $query->whereIn('id', $ids);
+            }
         }
 
         if ($request->filled('kelas')) {

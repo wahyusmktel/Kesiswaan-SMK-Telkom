@@ -18,7 +18,7 @@
         </div>
     </x-slot>
 
-    <div class="py-6 w-full">
+    <div class="py-6 w-full" x-data="dptSelection(@js($dpts->pluck('id')->values()))">
         <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6">
 
             @if(session('success'))
@@ -92,13 +92,48 @@
                 </form>
             </div>
 
+            <!-- Selection Action Bar -->
+            <div x-show="selectedIds.length > 0" x-cloak
+                 class="bg-rose-50 border border-rose-200 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="flex items-center gap-2.5 text-xs text-rose-900">
+                    <span class="inline-flex items-center justify-center w-7 h-7 rounded-xl bg-rose-600 text-white font-black" x-text="selectedIds.length"></span>
+                    <div>
+                        <div class="font-bold">Pemilih dipilih untuk dicetak</div>
+                        <div class="text-[11px] text-rose-700">Pilihan tetap tersimpan meski Anda mencari nama atau berpindah halaman.</div>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" @click="printSelected('thermal58')"
+                            class="px-4 py-2 bg-gray-900 hover:bg-black text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5 transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                        <span>Cetak Struk 58mm Terpilih</span>
+                    </button>
+                    <button type="button" @click="printSelected('a4')"
+                            class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5 transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                        <span>Cetak Kartu A4 Terpilih</span>
+                    </button>
+                    <button type="button" @click="clearAll()"
+                            class="px-3 py-2 bg-white hover:bg-gray-100 text-gray-700 border border-gray-200 rounded-xl text-xs font-semibold transition-colors">
+                        Bersihkan
+                    </button>
+                </div>
+            </div>
+
             <!-- Table DPT -->
             <div class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs">
                         <thead class="bg-gray-50 border-b border-gray-100 text-gray-500 uppercase tracking-wider font-bold">
                             <tr>
-                                <th class="px-6 py-4">No</th>
+                                <th class="pl-6 pr-2 py-4 w-10">
+                                    <input type="checkbox"
+                                           :checked="allPageSelected"
+                                           @change="togglePage($event.target.checked)"
+                                           title="Pilih semua di halaman ini"
+                                           class="rounded border-gray-300 text-rose-600 focus:ring-rose-500 cursor-pointer">
+                                </th>
+                                <th class="px-4 py-4">No</th>
                                 <th class="px-6 py-4">Pemilih</th>
                                 <th class="px-6 py-4">Kelas / Unit</th>
                                 <th class="px-6 py-4">Barcode Fisik (Code 128)</th>
@@ -109,8 +144,14 @@
                         </thead>
                         <tbody class="divide-y divide-gray-100">
                             @forelse($dpts as $index => $dpt)
-                                <tr class="hover:bg-gray-50/70 transition-colors">
-                                    <td class="px-6 py-4 font-mono text-gray-400">
+                                <tr class="hover:bg-gray-50/70 transition-colors" :class="isSelected({{ $dpt->id }}) ? 'bg-rose-50/40' : ''">
+                                    <td class="pl-6 pr-2 py-4">
+                                        <input type="checkbox"
+                                               :checked="isSelected({{ $dpt->id }})"
+                                               @change="toggleOne({{ $dpt->id }}, $event.target.checked)"
+                                               class="rounded border-gray-300 text-rose-600 focus:ring-rose-500 cursor-pointer">
+                                    </td>
+                                    <td class="px-4 py-4 font-mono text-gray-400">
                                         {{ $dpts->firstItem() + $index }}
                                     </td>
                                     <td class="px-6 py-4">
@@ -160,6 +201,12 @@
                                     </td>
                                     <td class="px-6 py-4 text-right">
                                         <div class="flex items-center justify-end gap-2">
+                                            <a href="{{ route('osis.pilketos.dpt.print', ['ids' => $dpt->id, 'format' => 'thermal58', 'orient' => 'vertical']) }}"
+                                               target="_blank"
+                                               class="p-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition-colors"
+                                               title="Cetak Kartu Pemilih Ini">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                                            </a>
                                             @if($dpt->status_memilih === 'sudah_memilih')
                                                 <form action="{{ route('osis.pilketos.dpt.reset', $dpt) }}" method="POST" onsubmit="return confirm('Reset status memilih siswa ini kembali ke Belum Memilih?')">
                                                     @csrf
@@ -180,7 +227,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="7" class="px-6 py-12 text-center text-gray-400">
+                                    <td colspan="8" class="px-6 py-12 text-center text-gray-400">
                                         <p class="font-medium text-sm">Belum ada data DPT dalam periode pemilihan ini.</p>
                                         <p class="text-xs text-gray-400 mt-1">Klik tombol <strong>"Generate DPT"</strong> di atas untuk mengimpor pemilih.</p>
                                     </td>
@@ -270,4 +317,65 @@
             </form>
         </div>
     </div>
+    <script>
+        function dptSelection(pageIds) {
+            const storageKey = 'pilketos_selected_dpt_ids';
+            let saved = [];
+            try {
+                saved = JSON.parse(sessionStorage.getItem(storageKey) || '[]');
+                if (!Array.isArray(saved)) saved = [];
+            } catch (e) {
+                saved = [];
+            }
+
+            return {
+                pageIds: pageIds.map(Number),
+                selectedIds: saved.map(Number),
+                persist() {
+                    sessionStorage.setItem(storageKey, JSON.stringify(this.selectedIds));
+                },
+                isSelected(id) {
+                    return this.selectedIds.includes(Number(id));
+                },
+                get allPageSelected() {
+                    return this.pageIds.length > 0 && this.pageIds.every(id => this.selectedIds.includes(id));
+                },
+                toggleOne(id, checked) {
+                    const numId = Number(id);
+                    if (checked) {
+                        if (!this.selectedIds.includes(numId)) this.selectedIds.push(numId);
+                    } else {
+                        this.selectedIds = this.selectedIds.filter(i => i !== numId);
+                    }
+                    this.persist();
+                },
+                togglePage(checked) {
+                    if (checked) {
+                        this.pageIds.forEach(id => {
+                            if (!this.selectedIds.includes(id)) this.selectedIds.push(id);
+                        });
+                    } else {
+                        this.selectedIds = this.selectedIds.filter(id => !this.pageIds.includes(id));
+                    }
+                    this.persist();
+                },
+                clearAll() {
+                    this.selectedIds = [];
+                    this.persist();
+                },
+                printSelected(format) {
+                    if (this.selectedIds.length === 0) return;
+                    const baseUrl = @js(route('osis.pilketos.dpt.print'));
+                    const params = new URLSearchParams({
+                        format: format,
+                        ids: this.selectedIds.join(','),
+                    });
+                    if (format === 'thermal58') {
+                        params.set('orient', 'vertical');
+                    }
+                    window.open(baseUrl + '?' + params.toString(), '_blank');
+                }
+            };
+        }
+    </script>
 </x-app-layout>

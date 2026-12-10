@@ -136,6 +136,9 @@
         <!-- Filter Cetak Per Kelas & Jumlah -->
         <form method="GET" action="{{ route('osis.pilketos.dpt.print') }}" class="pt-3 border-t border-gray-100 grid grid-cols-1 sm:grid-cols-5 gap-2.5 items-end">
             <input type="hidden" name="format" value="{{ $printFormat }}">
+            @if(request()->filled('ids'))
+                <input type="hidden" name="ids" value="{{ request('ids') }}">
+            @endif
             <div>
                 <label class="block text-[11px] font-bold text-gray-500 mb-1">Cetak Per Kelas / Unit</label>
                 <select name="kelas" onchange="this.form.submit()" class="w-full px-3 py-2 rounded-xl border-gray-200 text-xs focus:border-rose-500 focus:ring focus:ring-rose-200">
@@ -176,7 +179,7 @@
                 <button type="submit" class="flex-1 py-2 px-3 bg-gray-800 hover:bg-gray-900 text-white rounded-xl text-xs font-bold transition-colors">
                     Terapkan
                 </button>
-                @if(request()->hasAny(['kelas', 'status', 'limit', 'search']))
+                @if(request()->hasAny(['kelas', 'status', 'limit', 'search', 'ids']))
                     <a href="{{ route('osis.pilketos.dpt.print', ['format' => $printFormat]) }}" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-xl text-xs font-semibold">
                         Reset
                     </a>
