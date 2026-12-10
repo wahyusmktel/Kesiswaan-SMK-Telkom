@@ -29,15 +29,21 @@
                 break-inside: avoid;
                 page-break-inside: avoid;
             }
+            .thermal-barcode {
+                background: #ffffff !important;
+                padding: 2mm 3mm;
+            }
             .thermal-barcode svg {
                 width: 100% !important;
-                max-width: 46mm;
-                height: 42px !important;
+                max-width: 40mm;
+                height: 54px !important;
                 margin: 0 auto;
                 display: block;
+                shape-rendering: crispEdges;
             }
             .thermal-barcode svg rect {
                 fill: #000000 !important;
+                shape-rendering: crispEdges;
             }
         @endif
         @media print {
