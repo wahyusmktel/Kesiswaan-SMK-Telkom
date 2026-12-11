@@ -3,7 +3,7 @@
         <h2 class="font-bold text-xl text-gray-800 leading-tight">Stella Access Card</h2>
     </x-slot>
 
-    <div class="py-6" x-data="kartuAksesData()">
+    <div class="py-6" x-data="kartuAksesData(@js($siswa->pluck('id')->values()))">
         <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6">
         
             {{-- Header --}}
@@ -58,12 +58,16 @@
                             <span class="px-2 py-0.5 rounded-md text-[10px] font-bold {{ ($kepsekData['source'] ?? '') === 'manual' ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-gray-100 text-gray-600 border border-gray-200' }}">
                                 {{ $sourceText }}
                             </span>
-                            @if(!empty($kepsekData['has_signature']))
+                            @if(!empty($kepsekData['auto_sign_kartu']))
                                 <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                    ● TTD Digital Aktif
+                                    ● Auto-TTD Kartu Pelajar Aktif
+                                </span>
+                            @elseif(!empty($kepsekData['has_signature']))
+                                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200" title="Kepala Sekolah perlu mengaktifkan opsi Auto-TTD Kartu Pelajar di menu Tanda Tangan Digital">
+                                    ○ TTD Digital Siap (Auto-TTD Kartu Belum Aktif)
                                 </span>
                             @else
-                                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
                                     ○ TTD Digital Belum Aktif
                                 </span>
                             @endif
@@ -202,12 +206,49 @@
             </div>
             @endif
 
+            {{-- Selection Action Bar --}}
+            <div x-show="selectedIds.length > 0" x-cloak
+                 class="bg-indigo-50 border border-indigo-200 rounded-xl px-4 py-3 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="flex items-center gap-2.5 text-xs text-indigo-900">
+                    <span class="inline-flex items-center justify-center min-w-[28px] h-7 px-2 rounded-md bg-indigo-600 text-white font-black font-mono" x-text="selectedIds.length"></span>
+                    <div>
+                        <div class="font-bold">Siswa dipilih untuk dicetak</div>
+                        <div class="text-[11px] text-indigo-700">Pilihan tetap tersimpan meski Anda berpindah halaman atau mencari siswa lain.</div>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <form action="{{ route('kesiswaan.kartu-akses.cetak-masal') }}" method="POST" target="_blank">
+                        @csrf
+                        <input type="hidden" name="siswa_ids" :value="selectedIds.join(',')">
+                        <input type="hidden" name="design" :value="design">
+                        <button type="submit"
+                                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                            </svg>
+                            <span>Cetak Kartu Terpilih (A4)</span>
+                        </button>
+                    </form>
+                    <button type="button" @click="clearAll()"
+                            class="px-3 py-2 rounded-md bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 text-xs font-semibold transition-colors">
+                        Bersihkan
+                    </button>
+                </div>
+            </div>
+
             {{-- Student Table --}}
             <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
                 <div class="overflow-x-auto">
                     <table class="w-full">
                         <thead class="bg-gray-50">
                             <tr>
+                                <th class="pl-6 pr-2 py-4 w-10">
+                                    <input type="checkbox"
+                                           :checked="allPageSelected"
+                                           @change="togglePage($event.target.checked)"
+                                           title="Pilih semua di halaman ini"
+                                           class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer">
+                                </th>
                                 <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Siswa</th>
                                 <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">NIPD</th>
                                 <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Kelas</th>
@@ -216,7 +257,13 @@
                         </thead>
                         <tbody class="divide-y divide-gray-100">
                             @forelse($siswa as $s)
-                            <tr class="hover:bg-gray-50 transition-colors">
+                            <tr class="hover:bg-gray-50 transition-colors" :class="isSelected({{ $s->id }}) ? 'bg-indigo-50/40' : ''">
+                                <td class="pl-6 pr-2 py-4">
+                                    <input type="checkbox"
+                                           :checked="isSelected({{ $s->id }})"
+                                           @change="toggleOne({{ $s->id }}, $event.target.checked)"
+                                           class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer">
+                                </td>
                                 <td class="px-6 py-4">
                                     <div class="flex items-center gap-3">
                                         <div class="w-10 h-10 bg-gradient-to-br from-indigo-400 to-purple-500 rounded-full flex items-center justify-center text-white font-bold text-sm">
@@ -253,7 +300,7 @@
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="4" class="px-6 py-12 text-center">
+                                <td colspan="5" class="px-6 py-12 text-center">
                                     <div class="flex flex-col items-center">
                                         <svg class="w-12 h-12 text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
@@ -279,10 +326,61 @@
     </div>
 
     <script>
-    function kartuAksesData() {
+    function kartuAksesData(pageIds = []) {
+        const storageKey = 'kartu_akses_selected_ids';
+        let saved = [];
+        try {
+            const raw = sessionStorage.getItem(storageKey);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) saved = parsed.map(Number).filter(Boolean);
+            }
+        } catch (e) {}
+
         return {
-            selectedIds: [],
+            pageIds: (pageIds || []).map(Number),
+            selectedIds: saved,
             design: '{{ request('design', 'standard') }}',
+
+            save() {
+                try {
+                    sessionStorage.setItem(storageKey, JSON.stringify(this.selectedIds));
+                } catch (e) {}
+            },
+
+            isSelected(id) {
+                return this.selectedIds.includes(Number(id));
+            },
+
+            get allPageSelected() {
+                return this.pageIds.length > 0 && this.pageIds.every(id => this.selectedIds.includes(id));
+            },
+
+            toggleOne(id, checked) {
+                id = Number(id);
+                if (checked) {
+                    if (!this.selectedIds.includes(id)) this.selectedIds.push(id);
+                } else {
+                    this.selectedIds = this.selectedIds.filter(x => x !== id);
+                }
+                this.save();
+            },
+
+            togglePage(checked) {
+                if (checked) {
+                    this.pageIds.forEach(id => {
+                        if (!this.selectedIds.includes(id)) this.selectedIds.push(id);
+                    });
+                } else {
+                    this.selectedIds = this.selectedIds.filter(id => !this.pageIds.includes(id));
+                }
+                this.save();
+            },
+
+            clearAll() {
+                this.selectedIds = [];
+                this.save();
+            }
         }
     }
     </script>

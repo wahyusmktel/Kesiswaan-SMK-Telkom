@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cetak Masal - Stella Access Card - {{ $rombel->kelas->nama_kelas ?? 'Semua Kelas' }}</title>
+    <title>Cetak Masal - Stella Access Card - {{ $rombel?->kelas?->nama_kelas ?? 'Siswa Terpilih' }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
     <style>
@@ -285,7 +285,7 @@
 
     <div class="print-header">
         <h1>🎫 Stella Access Card - Cetak Masal</h1>
-        <p>Kelas: {{ $rombel->kelas->nama_kelas ?? 'N/A' }} | Total: {{ $siswaList->count() }} kartu</p>
+        <p>{{ $rombel ? 'Kelas: ' . ($rombel->kelas->nama_kelas ?? 'N/A') : 'Siswa Terpilih' }} | Total: {{ $siswaList->count() }} kartu</p>
     </div>
 
     <div class="info-bar">

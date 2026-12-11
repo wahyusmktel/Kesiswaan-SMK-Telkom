@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Kesiswaan;
 
 use App\Http\Controllers\Controller;
 use App\Models\AppSetting;
+use App\Models\DigitalDocument;
 use App\Models\MasterGuru;
 use App\Models\MasterSiswa;
 use App\Models\Rombel;
@@ -162,7 +163,9 @@ class KartuAksesController extends Controller
 
         $design = request('design', 'standard');
         $kepsekData = $this->getKepalaSekolahData();
-        $qrCodeKepsek = $this->generateQrCodeBase64(route('verifikasi.kartu', $siswa->nis));
+        $sigResult = $this->resolveKartuDigitalSignatureQr($siswa, $kepsekData);
+        $qrCodeKepsek = $sigResult['qr'];
+        $kepsekData['has_signature'] = $sigResult['has_signature'];
 
         return view('pages.kesiswaan.kartu-akses.show', compact('siswa', 'barcode', 'design', 'kepsekData', 'qrCodeKepsek'));
     }
@@ -187,46 +190,83 @@ class KartuAksesController extends Controller
 
         $design = request('design', 'standard');
         $kepsekData = $this->getKepalaSekolahData();
-        $qrCodeKepsek = $this->generateQrCodeBase64(route('verifikasi.kartu', $siswa->nis));
+        $sigResult = $this->resolveKartuDigitalSignatureQr($siswa, $kepsekData);
+        $qrCodeKepsek = $sigResult['qr'];
+        $kepsekData['has_signature'] = $sigResult['has_signature'];
 
         return view('pages.kesiswaan.kartu-akses.cetak', compact('siswa', 'barcode', 'design', 'kepsekData', 'qrCodeKepsek'));
     }
 
     /**
-     * Mass print cards filtered by class
+     * Mass print cards filtered by class or selected students
      */
     public function cetakMasal(Request $request)
     {
         $request->validate([
-            'rombel_id' => 'required|exists:rombels,id',
+            'rombel_id' => 'nullable|exists:rombels,id',
+            'siswa_ids' => 'nullable',
         ]);
 
-        $rombel = Rombel::with('kelas')->findOrFail($request->rombel_id);
-        
-        $siswaList = MasterSiswa::whereHas('rombels', function ($q) use ($request) {
-            $q->where('rombels.id', $request->rombel_id);
-        })
-        ->with([
-            'dapodik',
-            'studentRegistration',
-            'rombels' => function ($q) use ($request) {
-                $q->where('rombels.id', $request->rombel_id)->with('kelas');
-            }
-        ])
-        ->orderBy('nama_lengkap')
-        ->get();
+        $selectedIds = [];
+        if ($request->filled('siswa_ids')) {
+            $rawIds = is_array($request->siswa_ids)
+                ? $request->siswa_ids
+                : explode(',', (string) $request->siswa_ids);
+            $selectedIds = array_values(array_unique(array_filter(array_map('intval', $rawIds))));
+        }
 
-        // Generate barcodes and QR Codes for all students
+        $rombel = null;
+        if (!empty($selectedIds)) {
+            $tahunAktif = TahunPelajaran::where('is_active', true)->first();
+            $siswaList = MasterSiswa::whereIn('id', $selectedIds)
+                ->with([
+                    'dapodik',
+                    'studentRegistration',
+                    'rombels' => function ($q) use ($tahunAktif) {
+                        if ($tahunAktif) {
+                            $q->where('tahun_pelajaran_id', $tahunAktif->id);
+                        }
+                        $q->with('kelas');
+                    },
+                ])
+                ->orderBy('nama_lengkap')
+                ->get();
+        } elseif ($request->filled('rombel_id')) {
+            $rombel = Rombel::with('kelas')->findOrFail($request->rombel_id);
+
+            $siswaList = MasterSiswa::whereHas('rombels', function ($q) use ($request) {
+                $q->where('rombels.id', $request->rombel_id);
+            })
+            ->with([
+                'dapodik',
+                'studentRegistration',
+                'rombels' => function ($q) use ($request) {
+                    $q->where('rombels.id', $request->rombel_id)->with('kelas');
+                }
+            ])
+            ->orderBy('nama_lengkap')
+            ->get();
+        } else {
+            return back()->with('error', 'Pilih kelas atau centang minimal satu siswa untuk dicetak.');
+        }
+
+        // Generate barcodes and Digital Signature QR Codes for all students
         $generator = new BarcodeGeneratorPNG();
         $barcodes = [];
         $qrCodesKepsek = [];
         $design = $request->design ?? 'standard';
         $kepsekData = $this->getKepalaSekolahData();
 
+        $anySigned = false;
         foreach ($siswaList as $siswa) {
             $barcodes[$siswa->id] = base64_encode($generator->getBarcode($siswa->nis, $generator::TYPE_CODE_128, 3, 80));
-            $qrCodesKepsek[$siswa->id] = $this->generateQrCodeBase64(route('verifikasi.kartu', $siswa->nis));
+            $sigResult = $this->resolveKartuDigitalSignatureQr($siswa, $kepsekData);
+            $qrCodesKepsek[$siswa->id] = $sigResult['qr'];
+            if ($sigResult['has_signature']) {
+                $anySigned = true;
+            }
         }
+        $kepsekData['has_signature'] = $anySigned;
 
         return view('pages.kesiswaan.kartu-akses.cetak-masal', compact('siswaList', 'barcodes', 'rombel', 'design', 'kepsekData', 'qrCodesKepsek'));
     }
@@ -248,6 +288,7 @@ class KartuAksesController extends Controller
         $nip = $kepsek?->nip ?? $kepsek?->masterGuru?->dapodikGuru?->nip ?? $kepsek?->masterGuru?->nuptk ?? $transcriptConfig?->principal_nip ?? '-';
         $digitalSig = $kepsek?->digitalSignature;
         $hasDigitalSignature = (bool) ($digitalSig && $digitalSig->isReady());
+        $autoSignKartu = (bool) ($hasDigitalSignature && $digitalSig->auto_sign_kartu_pelajar);
 
         $signatureImageUrl = null;
         if ($digitalSig && $digitalSig->ttd_image_path && Storage::disk('public')->exists($digitalSig->ttd_image_path)) {
@@ -263,14 +304,72 @@ class KartuAksesController extends Controller
         }
 
         return [
-            'user'          => $kepsek,
-            'nama'          => $nama,
-            'nip'           => $nip,
-            'has_signature' => $hasDigitalSignature,
-            'signature_url' => $signatureImageUrl,
-            'source'        => $source,
-            'kota'          => $kota,
-            'tanggal_text'  => $tanggalText,
+            'user'            => $kepsek,
+            'nama'            => $nama,
+            'nip'             => $nip,
+            'has_signature'   => $hasDigitalSignature,
+            'auto_sign_kartu' => $autoSignKartu,
+            'signature_url'   => $signatureImageUrl,
+            'source'          => $source,
+            'kota'            => $kota,
+            'tanggal_text'    => $tanggalText,
+        ];
+    }
+
+    /**
+     * Dapatkan / buat tanda tangan digital resmi (DigitalDocument) untuk Kartu Pelajar siswa
+     * dan kembalikan QR code yang mengarah ke halaman verifikasi tanda tangan digital.
+     *
+     * @return array{qr: ?string, has_signature: bool, document: ?\App\Models\DigitalDocument}
+     */
+    private function resolveKartuDigitalSignatureQr(MasterSiswa $siswa, array $kepsekData): array
+    {
+        /** @var ?User $kepsek */
+        $kepsek = $kepsekData['user'] ?? null;
+        $autoSignEnabled = (bool) ($kepsekData['auto_sign_kartu'] ?? false);
+
+        $doc = DigitalDocument::where('document_type', 'KARTU_PELAJAR')
+            ->where('reference_id', $siswa->id)
+            ->where('is_valid', true)
+            ->first();
+
+        if ($kepsek && $autoSignEnabled) {
+            $needsSign = !$doc
+                || (int) $doc->signed_by !== (int) $kepsek->id
+                || $doc->signer_name !== $kepsekData['nama']
+                || ($doc->signer_nip ?? '-') !== ($kepsekData['nip'] ?? '-');
+
+            if ($needsSign) {
+                $doc = DigitalDocument::autoSign(
+                    $kepsek,
+                    'KARTU_PELAJAR',
+                    "Kartu Pelajar - {$siswa->nama_lengkap} ({$siswa->nis})",
+                    (int) $siswa->id,
+                    ['KARTU_PELAJAR', (string) $siswa->id, (string) $siswa->nis, (string) $siswa->nama_lengkap]
+                );
+
+                if ($doc) {
+                    $doc->update([
+                        'signer_name' => $kepsekData['nama'],
+                        'signer_nip'  => $kepsekData['nip'] !== '-' ? $kepsekData['nip'] : null,
+                        'signer_role' => 'Kepala Sekolah',
+                    ]);
+                }
+            }
+        }
+
+        if ($doc && $doc->is_valid) {
+            return [
+                'qr'            => $this->generateQrCodeBase64(route('verifikasi.dokumen', $doc->token)),
+                'has_signature' => true,
+                'document'      => $doc,
+            ];
+        }
+
+        return [
+            'qr'            => null,
+            'has_signature' => false,
+            'document'      => null,
         ];
     }
 

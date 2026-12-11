@@ -344,6 +344,29 @@
     </label>
 </div>
 @endrole
+@php
+    $isDesignatedPrincipal = auth()->user()?->hasRole('Kepala Sekolah')
+        || ((int) (\App\Models\AppSetting::first()?->principal_user_id ?? 0) === (int) auth()->id());
+@endphp
+@if($isDesignatedPrincipal)
+<div id="auto-kartu-pelajar-wrap" class="flex items-center justify-between p-3 rounded-xl border-2 mb-2 transition-colors {{ ($signature->auto_sign_kartu_pelajar ?? false) ? 'bg-indigo-50 border-indigo-200' : 'bg-gray-50 border-gray-200' }}">
+    <div>
+        <p class="text-xs font-bold text-gray-800">Auto-TTD Kartu Pelajar</p>
+        <p class="text-[10px] text-gray-500 mt-0.5">Otomatis menandatangani secara digital Kartu Pelajar (QR verifikasi resmi) saat dipreview atau dicetak</p>
+    </div>
+    <label class="relative inline-flex items-center cursor-pointer flex-shrink-0 ml-3">
+        <input type="checkbox" name="auto_sign_kartu_pelajar" value="1" id="auto_kartu_pelajar_toggle"
+            class="sr-only peer"
+            {{ ($signature->auto_sign_kartu_pelajar ?? false) ? 'checked' : '' }}>
+        <div class="w-10 h-5 bg-gray-300 peer-focus:outline-none rounded-full peer
+            peer-checked:after:translate-x-full peer-checked:after:border-white
+            after:content-[''] after:absolute after:top-[2px] after:left-[2px]
+            after:bg-white after:border-gray-300 after:border after:rounded-full
+            after:h-4 after:w-4 after:transition-all
+            peer-checked:bg-indigo-500"></div>
+    </label>
+</div>
+@endif
 @endif
 
                                 <button type="submit"
