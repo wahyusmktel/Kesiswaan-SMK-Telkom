@@ -191,17 +191,31 @@
                         <h3 class="text-lg font-semibold">Cetak Masal</h3>
                         <p class="text-indigo-100 text-sm">Cetak semua kartu untuk kelas yang dipilih dalam format A4</p>
                     </div>
-                    <form action="{{ route('kesiswaan.kartu-akses.cetak-masal') }}" method="POST" target="_blank">
-                        @csrf
-                        <input type="hidden" name="rombel_id" value="{{ request('rombel_id') }}">
-                        <input type="hidden" name="design" :value="design">
-                        <button type="submit" class="px-6 py-3 bg-white text-indigo-600 font-semibold rounded-lg hover:bg-indigo-50 transition-colors flex items-center gap-2 shadow-lg">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-                            </svg>
-                            Cetak Kartu Masal (A4)
-                        </button>
-                    </form>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <form action="{{ route('kesiswaan.kartu-akses.cetak-masal') }}" method="POST" target="_blank">
+                            @csrf
+                            <input type="hidden" name="rombel_id" value="{{ request('rombel_id') }}">
+                            <input type="hidden" name="design" :value="design">
+                            <button type="submit" class="px-5 py-2.5 bg-white text-indigo-700 font-semibold rounded-md hover:bg-indigo-50 transition-colors flex items-center gap-2 shadow-sm text-xs">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                                </svg>
+                                Cetak Kartu Masal (A4)
+                            </button>
+                        </form>
+                        <form action="{{ route('kesiswaan.kartu-akses.cetak-masal') }}" method="POST" target="_blank">
+                            @csrf
+                            <input type="hidden" name="rombel_id" value="{{ request('rombel_id') }}">
+                            <input type="hidden" name="design" :value="design">
+                            <input type="hidden" name="auto_zip" value="png">
+                            <button type="submit" class="px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white font-semibold rounded-md transition-colors flex items-center gap-1.5 shadow-sm text-xs">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                </svg>
+                                Download ZIP Kelas (PNG)
+                            </button>
+                        </form>
+                    </div>
                 </div>
             </div>
             @endif
@@ -222,11 +236,37 @@
                         <input type="hidden" name="siswa_ids" :value="selectedIds.join(',')">
                         <input type="hidden" name="design" :value="design">
                         <button type="submit"
-                                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition-colors">
+                                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition-colors">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
                             </svg>
-                            <span>Cetak Kartu Terpilih (A4)</span>
+                            <span>Cetak Terpilih (A4)</span>
+                        </button>
+                    </form>
+                    <form action="{{ route('kesiswaan.kartu-akses.cetak-masal') }}" method="POST" target="_blank">
+                        @csrf
+                        <input type="hidden" name="siswa_ids" :value="selectedIds.join(',')">
+                        <input type="hidden" name="design" :value="design">
+                        <input type="hidden" name="auto_zip" value="png">
+                        <button type="submit"
+                                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                            </svg>
+                            <span>Download ZIP (PNG)</span>
+                        </button>
+                    </form>
+                    <form action="{{ route('kesiswaan.kartu-akses.cetak-masal') }}" method="POST" target="_blank">
+                        @csrf
+                        <input type="hidden" name="siswa_ids" :value="selectedIds.join(',')">
+                        <input type="hidden" name="design" :value="design">
+                        <input type="hidden" name="auto_zip" value="jpg">
+                        <button type="submit"
+                                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-sm transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                            </svg>
+                            <span>Download ZIP (JPG)</span>
                         </button>
                     </form>
                     <button type="button" @click="clearAll()"

@@ -5,7 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cetak Masal - Stella Access Card - {{ $rombel?->kelas?->nama_kelas ?? 'Siswa Terpilih' }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
     <style>
         * {
             margin: 0;
@@ -272,9 +275,62 @@
         }
 
         @media print {
-            .info-bar {
-                display: none;
+            .info-bar,
+            .zip-overlay {
+                display: none !important;
             }
+        }
+
+        .zip-btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: opacity 0.15s;
+        }
+        .zip-btn:hover { opacity: 0.9; }
+        .zip-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .zip-btn-png { background: #059669; color: #ffffff; }
+        .zip-btn-jpg { background: #0f172a; color: #ffffff; }
+
+        .zip-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+        .zip-overlay.active { display: flex; }
+        .zip-modal {
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 24px 28px;
+            width: 340px;
+            max-width: 90vw;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+        }
+        .zip-progress-track {
+            width: 100%;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 999px;
+            overflow: hidden;
+            margin: 14px 0 8px 0;
+        }
+        .zip-progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #4f46e5, #059669);
+            transition: width 0.15s ease;
         }
     </style>
 </head>
@@ -288,21 +344,41 @@
         <p>{{ $rombel ? 'Kelas: ' . ($rombel->kelas->nama_kelas ?? 'N/A') : 'Siswa Terpilih' }} | Total: {{ $siswaList->count() }} kartu</p>
     </div>
 
-    <div class="info-bar">
-        <span>📋 {{ $siswaList->count() }} kartu ({{ $side === 'back' ? 'Sisi Belakang' : 'Sisi Depan' }})</span>
-        <span>📄 {{ ceil($siswaList->count() / ($design === 'minimalist' ? 14 : 8)) }} halaman A4</span>
-        @if($design === 'standar_ts')
-            <div style="display: flex; gap: 8px;">
-                <a href="{{ request()->fullUrlWithQuery(['side' => 'front']) }}" style="padding: 4px 10px; border-radius: 6px; text-decoration: none; font-size: 11px; font-weight: 600; {{ $side !== 'back' ? 'background: #4f46e5; color: white;' : 'background: #e2e8f0; color: #475569;' }}">Sisi Depan (Biodata)</a>
-                <a href="{{ request()->fullUrlWithQuery(['side' => 'back']) }}" style="padding: 4px 10px; border-radius: 6px; text-decoration: none; font-size: 11px; font-weight: 600; {{ $side === 'back' ? 'background: #4f46e5; color: white;' : 'background: #e2e8f0; color: #475569;' }}">Sisi Belakang (Format Dupleks)</a>
+    <div class="info-bar" style="flex-wrap: wrap; gap: 10px;">
+        <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+            <span>📋 {{ $siswaList->count() }} kartu ({{ $side === 'back' ? 'Sisi Belakang' : 'Sisi Depan' }})</span>
+            <span>📄 {{ ceil($siswaList->count() / ($design === 'minimalist' ? 14 : 8)) }} halaman A4</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            @if($design === 'standar_ts')
+                <a href="{{ request()->fullUrlWithQuery(['side' => 'front']) }}" style="padding: 5px 10px; border-radius: 6px; text-decoration: none; font-size: 11px; font-weight: 600; {{ $side !== 'back' ? 'background: #4f46e5; color: white;' : 'background: #e2e8f0; color: #475569;' }}">Sisi Depan</a>
+                <a href="{{ request()->fullUrlWithQuery(['side' => 'back']) }}" style="padding: 5px 10px; border-radius: 6px; text-decoration: none; font-size: 11px; font-weight: 600; {{ $side === 'back' ? 'background: #4f46e5; color: white;' : 'background: #e2e8f0; color: #475569;' }}">Sisi Belakang</a>
+            @endif
+            <button type="button" class="zip-btn zip-btn-png" onclick="downloadCardsZip('png')">⬇ Download ZIP (PNG)</button>
+            <button type="button" class="zip-btn zip-btn-jpg" onclick="downloadCardsZip('jpg')">⬇ Download ZIP (JPG)</button>
+        </div>
+    </div>
+
+    <div id="zip-overlay" class="zip-overlay">
+        <div class="zip-modal">
+            <div style="font-size: 15px; font-weight: 800; color: #0f172a;">Menyiapkan File ZIP Kartu Pelajar</div>
+            <div id="zip-status" style="font-size: 12px; color: #475569; margin-top: 6px;">Memulai proses render...</div>
+            <div class="zip-progress-track">
+                <div id="zip-progress-fill" class="zip-progress-fill"></div>
             </div>
-        @endif
+            <div id="zip-percent" style="font-size: 11px; font-family: monospace; font-weight: 700; color: #4f46e5;">0%</div>
+        </div>
     </div>
 
     <div class="cards-grid">
         @foreach($siswaList as $index => $siswa)
+            @php
+                $kelasFile = $siswa->rombels->first()?->kelas?->nama_kelas ?? ($rombel?->kelas?->nama_kelas ?? 'Siswa');
+                $rawFileName = "{$kelasFile}_{$siswa->nis}_{$siswa->nama_lengkap}";
+                $safeFileName = trim(preg_replace('/[^A-Za-z0-9_\-]+/', '_', $rawFileName), '_');
+            @endphp
             @if($design === 'standar_ts')
-                <div class="card-wrapper" style="width: 85.6mm; height: 54mm; page-break-inside: avoid; break-inside: avoid; border-radius: 4px; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+                <div class="card-wrapper" data-card-export="1" data-filename="{{ $safeFileName }}" style="width: 85.6mm; height: 54mm; page-break-inside: avoid; break-inside: avoid; border-radius: 4px; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
                     @if($side === 'back')
                         @include('pages.kesiswaan.kartu-akses.partials.card-standar-ts-back')
                     @else
@@ -315,7 +391,7 @@
                     @endif
                 </div>
             @elseif($design === 'minimalist')
-                <div class="card" style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 4px;">
+                <div class="card" data-card-export="1" data-filename="{{ $safeFileName }}" style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 4px;">
                     <div class="barcode-section" style="margin: 0; padding: 0; width: 100%;">
                         <img src="data:image/png;base64,{{ $barcodes[$siswa->id] }}" alt="Barcode" style="height: 45px; width: 100%; object-fit: contain;">
                         <div class="barcode-number" style="margin-top: 1px; font-size: 7px; font-weight: 700; color: #000;">{{ $siswa->nis }}</div>
@@ -328,7 +404,7 @@
                     </div>
                 </div>
             @else
-                <div class="card">
+                <div class="card" data-card-export="1" data-filename="{{ $safeFileName }}">
                     <div class="card-header">
                         <div class="logo-section">
                             <div class="logo-icon">
@@ -383,5 +459,96 @@
     </div>
 
     <button class="print-btn" onclick="window.print()">🖨️ Cetak Semua Kartu</button>
+
+    <script>
+        async function downloadCardsZip(format = 'png') {
+            if (typeof htmlToImage === 'undefined' || typeof JSZip === 'undefined') {
+                alert('Library export ZIP belum selesai dimuat. Periksa koneksi internet lalu coba lagi.');
+                return;
+            }
+
+            const cards = Array.from(document.querySelectorAll('[data-card-export="1"]'));
+            if (cards.length === 0) {
+                alert('Tidak ada kartu yang dapat diekspor.');
+                return;
+            }
+
+            const overlay = document.getElementById('zip-overlay');
+            const statusEl = document.getElementById('zip-status');
+            const fillEl = document.getElementById('zip-progress-fill');
+            const pctEl = document.getElementById('zip-percent');
+
+            overlay.classList.add('active');
+            statusEl.textContent = 'Menyiapkan font & aset kartu...';
+            fillEl.style.width = '5%';
+            pctEl.textContent = '5%';
+
+            try {
+                if (document.fonts && document.fonts.ready) {
+                    await document.fonts.ready;
+                }
+
+                const zip = new JSZip();
+                const ext = format === 'jpg' ? 'jpg' : 'png';
+                const total = cards.length;
+
+                for (let i = 0; i < total; i++) {
+                    const card = cards[i];
+                    const baseName = card.getAttribute('data-filename') || ('kartu_' + (i + 1));
+                    const targetEl = card.querySelector('.card-standar-ts-modern') || card;
+
+                    statusEl.textContent = `Merender kartu ${i + 1} dari ${total} (${baseName}.${ext})...`;
+
+                    const options = {
+                        pixelRatio: 3,
+                        cacheBust: false,
+                        backgroundColor: '#ffffff',
+                        quality: 0.96,
+                    };
+
+                    const dataUrl = format === 'jpg'
+                        ? await htmlToImage.toJpeg(targetEl, options)
+                        : await htmlToImage.toPng(targetEl, options);
+
+                    const base64Data = dataUrl.split(',')[1];
+                    zip.file(`${baseName}.${ext}`, base64Data, { base64: true });
+
+                    const pct = Math.round(((i + 1) / total) * 85) + 5;
+                    fillEl.style.width = pct + '%';
+                    pctEl.textContent = pct + '%';
+                }
+
+                statusEl.textContent = 'Mengompres file ZIP...';
+                fillEl.style.width = '95%';
+                pctEl.textContent = '95%';
+
+                const blob = await zip.generateAsync({ type: 'blob' });
+                const zipName = @js('Kartu_Pelajar_' . ($rombel ? \Illuminate\Support\Str::slug($rombel->kelas->nama_kelas ?? 'kelas', '_') : 'Terpilih') . '_' . now()->format('Ymd_His')) + '_' + ext.toUpperCase() + '.zip';
+
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = zipName;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+
+                fillEl.style.width = '100%';
+                pctEl.textContent = '100%';
+                statusEl.textContent = `Selesai! ${total} kartu berhasil diunduh dalam file ZIP.`;
+                setTimeout(() => overlay.classList.remove('active'), 1200);
+            } catch (err) {
+                console.error(err);
+                overlay.classList.remove('active');
+                alert('Gagal membuat ZIP kartu pelajar: ' + (err?.message || 'Terjadi kesalahan saat merender kartu.'));
+            }
+        }
+
+        @if(in_array(request('auto_zip'), ['png', 'jpg'], true))
+        window.addEventListener('load', () => {
+            setTimeout(() => downloadCardsZip(@js(request('auto_zip'))), 450);
+        });
+        @endif
+    </script>
 </body>
 </html>

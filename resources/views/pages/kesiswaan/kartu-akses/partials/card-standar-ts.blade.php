@@ -45,9 +45,9 @@
     }
 @endphp
 
+@once
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,700&family=JetBrains+Mono:wght@600;700;800&display=swap" crossorigin="anonymous">
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,700&family=JetBrains+Mono:wght@600;700;800&display=swap');
-
     .card-standar-ts-modern {
         position: relative;
         width: 85.6mm;
@@ -65,6 +65,7 @@
         box-sizing: border-box;
     }
 </style>
+@endonce
 
 <div class="card-standar-ts-modern" style="position: relative; width: 85.6mm; height: 54mm; background: #ffffff; overflow: hidden; border: 1px solid #e2e8f0;">
 
