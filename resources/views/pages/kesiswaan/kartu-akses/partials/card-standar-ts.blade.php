@@ -22,17 +22,26 @@
         $fontSizeTable = '4.5pt';
         $paddingRow = '0.22mm 0';
         $lineHeightTable = '1.05';
-        $fontSizeNama = '6.4pt';
     } elseif ($lenAlamat > 38) {
         $fontSizeTable = '4.9pt';
         $paddingRow = '0.35mm 0';
         $lineHeightTable = '1.12';
-        $fontSizeNama = '6.8pt';
     } else {
         $fontSizeTable = '5.4pt';
         $paddingRow = '0.45mm 0';
         $lineHeightTable = '1.18';
-        $fontSizeNama = '7.2pt';
+    }
+
+    // Ukuran font nama siswa dinamis agar tidak pernah terpotong
+    $lenNama = mb_strlen(trim((string) $siswa->nama_lengkap));
+    if ($lenNama > 40) {
+        $fontSizeNama = '4.9pt';
+    } elseif ($lenNama > 32) {
+        $fontSizeNama = '5.5pt';
+    } elseif ($lenNama > 24) {
+        $fontSizeNama = '6.2pt';
+    } else {
+        $fontSizeNama = '7.0pt';
     }
 @endphp
 
@@ -138,32 +147,29 @@
         {{-- BARIS ATAS: Foto Siswa + Identitas (Sejajar Tinggi) --}}
         <div style="display: flex; gap: 2.8mm; height: 26mm;">
             
-            {{-- Foto Siswa (Tinggi 26mm) --}}
+            {{-- Foto Siswa (Placeholder seragam — foto kartu pelajar akan diupload terpisah) --}}
             <div style="width: 20mm; height: 26mm; border-radius: 1.8mm; overflow: hidden; background: #f1f5f9; border: 1px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,0.06); display: flex; align-items: center; justify-content: center; flex-shrink: 0; position: relative;">
-                @if($siswa->foto_url)
-                    <img src="{{ $siswa->foto_url }}" alt="{{ $siswa->nama_lengkap }}" style="width: 100%; height: 100%; object-fit: cover; display: block;">
-                @else
-                    <div style="width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #f8fafc; color: #94a3b8;">
-                        <svg style="width: 8.5mm; height: 8.5mm; fill: currentColor;" viewBox="0 0 24 24">
-                            <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
-                        </svg>
-                        <span style="font-size: 3pt; font-weight: 700; color: #94a3b8; margin-top: 0.4mm;">NO PHOTO</span>
-                    </div>
-                @endif
+                <div style="width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #f8fafc; color: #94a3b8;">
+                    <svg style="width: 8.5mm; height: 8.5mm; fill: currentColor;" viewBox="0 0 24 24">
+                        <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                    </svg>
+                    <span style="font-size: 3pt; font-weight: 700; color: #94a3b8; margin-top: 0.4mm;">FOTO 3x4</span>
+                </div>
             </div>
 
-            {{-- Biodata Identitas Siswa: Teks Dinamis Menyesuaikan Panjang Alamat, Sejajar Rata dengan Kotak Foto --}}
-            <div style="flex: 1; min-width: 0; height: 26mm; max-height: 26mm; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding-right: 21mm;">
+            {{-- Biodata Identitas Siswa: Nama penuh tanpa terpotong, tabel sejajar dengan kotak foto --}}
+            <div style="flex: 1; min-width: 0; height: 26mm; max-height: 26mm; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;">
                 
-                {{-- Nama Siswa (Elegan & Menonjol) --}}
+                {{-- Nama Siswa (Lebar penuh, ukuran teks dinamis & tidak pernah terpotong) --}}
                 <div style="padding-bottom: 0.4mm; border-bottom: 1.2px solid #e11d48; margin-bottom: 0.3mm;">
-                    <div style="font-size: {{ $fontSizeNama }}; font-weight: 900; color: #0f172a; text-transform: uppercase; line-height: 1.1; letter-spacing: 0.1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                    <div style="font-size: {{ $fontSizeNama }}; font-weight: 900; color: #0f172a; text-transform: uppercase; line-height: 1.12; letter-spacing: 0.1px; white-space: normal; word-break: break-word;">
                         {{ $siswa->nama_lengkap }}
                     </div>
                 </div>
 
-                {{-- Tabel Identitas (Font & Spasi Dinamis Otomatis Menyesuaikan Panjang Alamat) --}}
-                <table style="width: 100%; border-collapse: collapse; font-size: {{ $fontSizeTable }}; line-height: {{ $lineHeightTable }}; flex: 1; margin: auto 0;">
+                {{-- Tabel Identitas (diberi jarak kanan agar tidak bertabrakan dengan blok QR Kepala Sekolah) --}}
+                <div style="flex: 1; padding-right: 22mm; display: flex; align-items: center;">
+                <table style="width: 100%; border-collapse: collapse; font-size: {{ $fontSizeTable }}; line-height: {{ $lineHeightTable }};">
                     <tr>
                         <td style="width: 22mm; color: #475569; font-weight: 700; white-space: nowrap; padding: {{ $paddingRow }}; vertical-align: top;">NIS</td>
                         <td style="width: 2mm; color: #94a3b8; padding: {{ $paddingRow }}; vertical-align: top;">:</td>
@@ -200,6 +206,7 @@
                         </td>
                     </tr>
                 </table>
+                </div>
 
             </div>
         </div>
