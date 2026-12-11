@@ -15,11 +15,27 @@ use Throwable;
 
 class StudentMasterBookPdfService
 {
-    public function studentPacket(MasterSiswa $student, Rombel $rombel): string
+    public function studentPacket(MasterSiswa $student, ?Rombel $rombel = null): string
     {
-        $student->loadMissing(['dapodik', 'masterBook.periods', 'masterBook.attachments']);
+        $student->loadMissing([
+            'dapodik',
+            'penempatan.industri',
+            'penempatan.guruPembimbing',
+            'prestasis',
+            'transcriptDiplomaNumber',
+            'masterBook.periods.rombel.kelas',
+            'masterBook.attachments',
+            'rombels.kelas',
+            'rombels.tahunPelajaran',
+            'rombels.waliKelas',
+        ]);
+
+        if (! $rombel) {
+            $rombel = $student->rombels->sortByDesc('id')->first();
+        }
+
         $mainPdf = Pdf::loadView('pdf.student-master-book', $this->viewData($student, $rombel))
-            ->setPaper('a4')
+            ->setPaper('a4', 'portrait')
             ->output();
 
         $pdfAttachments = $student->masterBook?->attachments
@@ -46,28 +62,107 @@ class StudentMasterBookPdfService
         )->all());
     }
 
-    private function viewData(MasterSiswa $student, Rombel $rombel): array
+    private function viewData(MasterSiswa $student, ?Rombel $rombel): array
     {
         $config = TranscriptConfig::first();
+        $appSetting = AppSetting::first();
+
+        $kepsek = AppSetting::resolveKepalaSekolah();
+        $rawPrincipalName = $kepsek?->masterGuru?->nama_lengkap
+            ?? $kepsek?->name
+            ?? $config?->principal_name
+            ?? 'Kepala Sekolah';
+        $principalName = AppSetting::formatKepalaSekolahName($rawPrincipalName, $appSetting?->principal_title);
+        $principalNip = $kepsek?->nip
+            ?? $kepsek?->masterGuru?->dapodikGuru?->nip
+            ?? $kepsek?->masterGuru?->nuptk
+            ?? $config?->principal_nip
+            ?? '-';
+
+        $schoolName = $config?->school_name
+            ?: ($appSetting?->school_name ?: 'SMK Telkom Lampung');
+
+        $city = trim((string) ($appSetting?->kartu_akses_kota ?? '')) ?: 'Pringsewu';
+
+        $attachments = $student->masterBook?->attachments ?? collect();
+
+        // Cari foto siswa (prioritas: lampiran kategori foto -> master_siswa.foto)
+        $studentPhotoDataUri = $this->resolveStudentPhotoDataUri($student, $attachments);
+        $schoolLogoDataUri = $this->resolveSchoolLogoDataUri($appSetting);
+
+        // Lampiran gambar (selain pas foto utama jika hanya pas foto)
+        $imageAttachments = $attachments
+            ->filter(fn (StudentMasterBookAttachment $item) => str_starts_with($item->mime_type, 'image/') && $item->category !== 'foto')
+            ->filter(fn (StudentMasterBookAttachment $item) => Storage::exists($item->file_path))
+            ->map(function (StudentMasterBookAttachment $item) {
+                $content = Storage::get($item->file_path);
+                $item->data_uri = 'data:' . $item->mime_type . ';base64,' . base64_encode($content);
+
+                return $item;
+            })
+            ->values();
 
         return [
             'student' => $student,
             'book' => $student->masterBook,
             'rombel' => $rombel,
-            'schoolName' => $config?->school_name ?? AppSetting::first()?->school_name ?? config('app.name'),
-            'npsn' => $config?->npsn,
-            'principalName' => $config?->principal_name,
-            'principalNip' => $config?->principal_nip,
-            'imageAttachments' => $student->masterBook?->attachments
-                ->filter(fn (StudentMasterBookAttachment $item) => str_starts_with($item->mime_type, 'image/'))
-                ->filter(fn (StudentMasterBookAttachment $item) => Storage::exists($item->file_path))
-                ->map(function (StudentMasterBookAttachment $item) {
-                    $content = Storage::get($item->file_path);
-                    $item->data_uri = 'data:'.$item->mime_type.';base64,'.base64_encode($content);
-
-                    return $item;
-                }) ?? collect(),
+            'schoolName' => $schoolName,
+            'schoolAddress' => $appSetting?->address ?: 'Jl. Raya Gadingrejo, Kab. Pringsewu, Provinsi Lampung',
+            'schoolPhone' => $appSetting?->phone,
+            'schoolEmail' => $appSetting?->email,
+            'npsn' => $config?->npsn ?: '69899794',
+            'city' => $city,
+            'principalName' => $principalName,
+            'principalNip' => $principalNip,
+            'schoolLogoDataUri' => $schoolLogoDataUri,
+            'studentPhotoDataUri' => $studentPhotoDataUri,
+            'imageAttachments' => $imageAttachments,
         ];
+    }
+
+    private function resolveSchoolLogoDataUri(?AppSetting $appSetting): ?string
+    {
+        if ($appSetting?->logo && Storage::disk('public')->exists($appSetting->logo)) {
+            $raw = Storage::disk('public')->get($appSetting->logo);
+            $mime = Storage::disk('public')->mimeType($appSetting->logo) ?: 'image/png';
+            return 'data:' . $mime . ';base64,' . base64_encode($raw);
+        }
+
+        $candidates = [
+            public_path('images/teaching-module/smk-telkom-lampung.png'),
+            public_path('images/kartu-akses/smk-telkom-lampung-color.png'),
+            public_path('images/kartu-akses/telkom-schools-new.png'),
+        ];
+
+        foreach ($candidates as $path) {
+            if (is_file($path)) {
+                $raw = file_get_contents($path);
+                $mime = mime_content_type($path) ?: 'image/png';
+                return 'data:' . $mime . ';base64,' . base64_encode($raw);
+            }
+        }
+
+        return null;
+    }
+
+    private function resolveStudentPhotoDataUri(MasterSiswa $student, $attachments): ?string
+    {
+        $fotoAttachment = $attachments
+            ->where('category', 'foto')
+            ->first(fn (StudentMasterBookAttachment $item) => str_starts_with($item->mime_type, 'image/') && Storage::exists($item->file_path));
+
+        if ($fotoAttachment) {
+            $raw = Storage::get($fotoAttachment->file_path);
+            return 'data:' . $fotoAttachment->mime_type . ';base64,' . base64_encode($raw);
+        }
+
+        if ($student->foto && Storage::disk('public')->exists($student->foto)) {
+            $raw = Storage::disk('public')->get($student->foto);
+            $mime = Storage::disk('public')->mimeType($student->foto) ?: 'image/jpeg';
+            return 'data:' . $mime . ';base64,' . base64_encode($raw);
+        }
+
+        return null;
     }
 
     private function merge(array $sources): string

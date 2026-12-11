@@ -4,6 +4,7 @@ namespace App\Http\Controllers\WaliKelas;
 
 use App\Http\Controllers\Controller;
 use App\Models\MasterSiswa;
+use App\Models\NilaiUjianSemester;
 use App\Models\Rombel;
 use App\Models\StudentMasterBook;
 use App\Models\StudentMasterBookAttachment;
@@ -12,56 +13,185 @@ use App\Models\TahunPelajaran;
 use App\Services\StudentMasterBookPdfService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class StudentMasterBookController extends Controller
 {
+    /**
+     * Apakah user aktif memiliki akses lintas seluruh kelas (Waka Kesiswaan, Guru BK, Super Admin).
+     */
+    private function hasGlobalAccess(): bool
+    {
+        $user = Auth::user();
+        if (! $user) {
+            return false;
+        }
+
+        $activeRole = session('active_role');
+        if ($activeRole === 'Wali Kelas') {
+            return false;
+        }
+
+        if (in_array($activeRole, ['Super Admin', 'Waka Kesiswaan', 'Guru BK'], true)) {
+            return true;
+        }
+
+        return $user->hasAnyRole(['Super Admin', 'Waka Kesiswaan', 'Guru BK']);
+    }
+
     public function index(Request $request)
     {
-        $rombels = $this->homeroomRombels();
-        $selectedRombel = $rombels->firstWhere('id', (int) $request->integer('rombel_id')) ?? $rombels->first();
+        $isGlobal = $this->hasGlobalAccess();
+        $tahunPelajarans = TahunPelajaran::orderByDesc('is_active')->orderByDesc('tahun')->get();
+        $activeTahun = $tahunPelajarans->firstWhere('is_active', true) ?? $tahunPelajarans->first();
 
-        $students = MasterSiswa::query()
-            ->with(['dapodik', 'masterBook:id,master_siswa_id,completed_at,updated_at'])
-            ->when($selectedRombel, fn ($query) => $query->whereHas(
-                'rombels',
-                fn ($rombelQuery) => $rombelQuery->where('rombels.id', $selectedRombel->id)
-            ))
-            ->when(! $selectedRombel, fn ($query) => $query->whereRaw('1 = 0'))
-            ->when($request->filled('search'), function ($query) use ($request) {
-                $search = trim((string) $request->input('search'));
-                $query->where(function ($studentQuery) use ($search) {
-                    $studentQuery->where('nama_lengkap', 'like', "%{$search}%")
-                        ->orWhere('nis', 'like', "%{$search}%")
-                        ->orWhereHas('dapodik', fn ($dapodik) => $dapodik->where('nisn', 'like', "%{$search}%"));
-                });
-            })
+        $selectedTahunId = $request->filled('tahun_pelajaran_id')
+            ? ($request->input('tahun_pelajaran_id') === 'all' ? null : (int) $request->integer('tahun_pelajaran_id'))
+            : $activeTahun?->id;
+
+        $rombels = $this->availableRombels($isGlobal, $selectedTahunId);
+
+        $selectedRombel = null;
+        if ($isGlobal) {
+            if ($request->filled('rombel_id') && $request->input('rombel_id') !== 'all') {
+                $selectedRombel = $rombels->firstWhere('id', (int) $request->integer('rombel_id'));
+            }
+        } else {
+            $selectedRombel = $rombels->firstWhere('id', (int) $request->integer('rombel_id')) ?? $rombels->first();
+        }
+
+        $baseQuery = MasterSiswa::query();
+
+        if (! $isGlobal) {
+            if ($selectedRombel) {
+                $baseQuery->whereHas('rombels', fn ($q) => $q->where('rombels.id', $selectedRombel->id));
+            } else {
+                $baseQuery->whereRaw('1 = 0');
+            }
+        } else {
+            if ($selectedRombel) {
+                $baseQuery->whereHas('rombels', fn ($q) => $q->where('rombels.id', $selectedRombel->id));
+            } elseif ($selectedTahunId && $request->input('student_status') !== 'alumni') {
+                $baseQuery->whereHas('rombels', fn ($q) => $q->where('rombels.tahun_pelajaran_id', $selectedTahunId));
+            }
+
+            if ($request->filled('student_status') && $request->input('student_status') !== 'all') {
+                $st = $request->input('student_status');
+                if ($st === 'alumni') {
+                    $baseQuery->where(function ($q) {
+                        $q->where('status', 'alumni')
+                            ->orWhereHas('masterBook', fn ($mb) => $mb->where('student_status', 'lulus'));
+                    });
+                } elseif ($st === 'mutasi') {
+                    $baseQuery->whereHas('masterBook', fn ($mb) => $mb->whereIn('student_status', ['pindah', 'keluar']));
+                } else {
+                    $baseQuery->where('status', $st);
+                }
+            }
+        }
+
+        // Statistik ringkasan pada cakupan filter kelas/tahun saat ini
+        $statsBase = clone $baseQuery;
+        $totalScoped = (clone $statsBase)->count();
+        $completedScoped = (clone $statsBase)->whereHas('masterBook', fn ($q) => $q->whereNotNull('completed_at'))->count();
+        $inProgressScoped = (clone $statsBase)->whereHas('masterBook', fn ($q) => $q->whereNull('completed_at'))->count();
+        $notStartedScoped = max(0, $totalScoped - $completedScoped - $inProgressScoped);
+
+        $stats = [
+            'total' => $totalScoped,
+            'completed' => $completedScoped,
+            'in_progress' => $inProgressScoped,
+            'not_started' => $notStartedScoped,
+        ];
+
+        // Filter status kelengkapan buku induk
+        if ($request->filled('book_status')) {
+            $bs = $request->input('book_status');
+            if ($bs === 'lengkap') {
+                $baseQuery->whereHas('masterBook', fn ($q) => $q->whereNotNull('completed_at'));
+            } elseif ($bs === 'proses') {
+                $baseQuery->whereHas('masterBook', fn ($q) => $q->whereNull('completed_at'));
+            } elseif ($bs === 'belum') {
+                $baseQuery->whereDoesntHave('masterBook');
+            }
+        }
+
+        // Pencarian
+        if ($request->filled('search')) {
+            $search = trim((string) $request->input('search'));
+            $baseQuery->where(function ($studentQuery) use ($search) {
+                $studentQuery->where('nama_lengkap', 'like', "%{$search}%")
+                    ->orWhere('nis', 'like', "%{$search}%")
+                    ->orWhereHas('dapodik', fn ($dapodik) => $dapodik->where('nisn', 'like', "%{$search}%")->orWhere('nik', 'like', "%{$search}%"));
+            });
+        }
+
+        $students = $baseQuery
+            ->with([
+                'dapodik',
+                'masterBook:id,master_siswa_id,student_status,completed_at,updated_at',
+                'rombels' => fn ($q) => $q->with(['kelas', 'tahunPelajaran'])->orderByDesc('id'),
+            ])
             ->orderBy('nama_lengkap')
             ->paginate(20)
             ->withQueryString();
 
-        return view('pages.wali-kelas.buku-induk.index', compact('rombels', 'selectedRombel', 'students'));
+        return view('pages.wali-kelas.buku-induk.index', compact(
+            'isGlobal',
+            'tahunPelajarans',
+            'selectedTahunId',
+            'rombels',
+            'selectedRombel',
+            'students',
+            'stats'
+        ));
     }
 
     public function edit(MasterSiswa $student)
     {
         $rombel = $this->authorizeStudent($student);
+        $student->load([
+            'dapodik',
+            'penempatan.industri',
+            'penempatan.guruPembimbing',
+            'prestasis',
+            'pelanggarans.peraturan',
+            'pembinaanRutins',
+            'transcriptDiplomaNumber',
+            'rombels.kelas',
+            'rombels.tahunPelajaran',
+        ]);
+
+        $inferredProgram = $this->inferProgramKeahlian($rombel?->kelas?->nama_kelas ?? $student->dapodik?->rombel_saat_ini);
+
         $book = StudentMasterBook::firstOrCreate(
             ['master_siswa_id' => $student->id],
             [
                 'previous_school' => $student->dapodik?->sekolah_asal,
-                'student_status' => $student->status ?? 'aktif',
+                'student_status' => $student->status === 'alumni' ? 'lulus' : ($student->status ?? 'aktif'),
+                'additional_data' => array_filter([
+                    'citizenship' => 'Indonesia (WNI)',
+                    'accepted_grade' => 'X (Sepuluh)',
+                    'accepted_program' => $inferredProgram,
+                ]),
                 'updated_by' => Auth::id(),
             ]
         );
 
-        $student->load('dapodik');
-        $book->load(['periods.rombel.kelas', 'attachments']);
+        $book->load(['periods.rombel.kelas', 'attachments', 'updater']);
         $academicYears = TahunPelajaran::orderByDesc('tahun')->orderBy('semester')->get();
+        $isGlobal = $this->hasGlobalAccess();
 
-        return view('pages.wali-kelas.buku-induk.edit', compact('student', 'book', 'rombel', 'academicYears'));
+        return view('pages.wali-kelas.buku-induk.edit', compact(
+            'student',
+            'book',
+            'rombel',
+            'academicYears',
+            'isGlobal'
+        ));
     }
 
     public function update(Request $request, MasterSiswa $student)
@@ -85,6 +215,7 @@ class StudentMasterBookController extends Controller
             'graduation_certificate_number' => ['nullable', 'string', 'max:100'],
             'homeroom_notes' => ['nullable', 'string', 'max:5000'],
             'additional_data' => ['nullable', 'array'],
+            'additional_data.no_induk_dokumen' => ['nullable', 'string', 'max:100'],
             'additional_data.citizenship' => ['nullable', 'string', 'max:100'],
             'additional_data.child_status' => ['nullable', 'string', 'max:100'],
             'additional_data.daily_language' => ['nullable', 'string', 'max:100'],
@@ -92,19 +223,162 @@ class StudentMasterBookController extends Controller
             'additional_data.aspiration' => ['nullable', 'string', 'max:255'],
             'additional_data.accepted_grade' => ['nullable', 'string', 'max:50'],
             'additional_data.accepted_program' => ['nullable', 'string', 'max:255'],
+            'additional_data.bidang_keahlian' => ['nullable', 'string', 'max:255'],
             'additional_data.guardian_phone' => ['nullable', 'string', 'max:30'],
+            'additional_data.parent_address' => ['nullable', 'string', 'max:500'],
             'additional_data.health_notes' => ['nullable', 'string', 'max:3000'],
             'additional_data.education_notes' => ['nullable', 'string', 'max:3000'],
+            'additional_data.bk_notes' => ['nullable', 'string', 'max:4000'],
+            'additional_data.pkl_company' => ['nullable', 'string', 'max:255'],
+            'additional_data.pkl_address' => ['nullable', 'string', 'max:500'],
+            'additional_data.pkl_period' => ['nullable', 'string', 'max:150'],
+            'additional_data.pkl_score' => ['nullable', 'string', 'max:100'],
+            'additional_data.pkl_certificate_number' => ['nullable', 'string', 'max:150'],
+            'additional_data.scholarships' => ['nullable', 'array', 'max:15'],
+            'additional_data.scholarships.*.year' => ['nullable', 'string', 'max:30'],
+            'additional_data.scholarships.*.source' => ['nullable', 'string', 'max:255'],
+            'additional_data.scholarships.*.notes' => ['nullable', 'string', 'max:255'],
+            'additional_data.post_graduation_activity' => ['nullable', 'string', 'max:100'],
+            'additional_data.post_graduation_institution' => ['nullable', 'string', 'max:255'],
+            'additional_data.post_graduation_start_date' => ['nullable', 'string', 'max:100'],
+            'additional_data.post_graduation_income' => ['nullable', 'string', 'max:150'],
             'mark_complete' => ['nullable', 'boolean'],
         ]);
 
+        // Bersihkan baris beasiswa kosong
+        if (isset($validated['additional_data']['scholarships']) && is_array($validated['additional_data']['scholarships'])) {
+            $validated['additional_data']['scholarships'] = array_values(array_filter(
+                $validated['additional_data']['scholarships'],
+                fn ($row) => filled($row['year'] ?? null) || filled($row['source'] ?? null)
+            ));
+        }
+
+        $existingBook = StudentMasterBook::where('master_siswa_id', $student->id)->first();
+        $mergedAdditional = array_merge($existingBook?->additional_data ?? [], $validated['additional_data'] ?? []);
+        $validated['additional_data'] = $mergedAdditional;
+
         $validated['updated_by'] = Auth::id();
-        $validated['completed_at'] = $request->boolean('mark_complete') ? now() : null;
+        $validated['completed_at'] = $request->boolean('mark_complete') ? ($existingBook?->completed_at ?? now()) : null;
         unset($validated['mark_complete']);
 
         StudentMasterBook::updateOrCreate(['master_siswa_id' => $student->id], $validated);
 
-        return back()->with('success', 'Data Buku Induk berhasil disimpan.');
+        return back()->with('success', 'Data Buku Induk peserta didik berhasil disimpan.');
+    }
+
+    /**
+     * Sinkronisasi otomatis nilai ujian semester & data dasar dari modul SISFO ke Buku Induk siswa.
+     */
+    public function syncFromSisfo(MasterSiswa $student)
+    {
+        $rombel = $this->authorizeStudent($student);
+        $student->load(['dapodik', 'penempatan.industri', 'rombels.kelas', 'rombels.tahunPelajaran']);
+
+        $book = StudentMasterBook::firstOrCreate(
+            ['master_siswa_id' => $student->id],
+            [
+                'previous_school' => $student->dapodik?->sekolah_asal,
+                'student_status' => $student->status === 'alumni' ? 'lulus' : ($student->status ?? 'aktif'),
+                'updated_by' => Auth::id(),
+            ]
+        );
+
+        // Lengkapi data dasar yang masih kosong dari Dapodik & PKL
+        $additional = $book->additional_data ?? [];
+        if (empty($book->previous_school) && $student->dapodik?->sekolah_asal) {
+            $book->previous_school = $student->dapodik->sekolah_asal;
+        }
+        if (empty($additional['citizenship'])) {
+            $additional['citizenship'] = 'Indonesia (WNI)';
+        }
+        if (empty($additional['accepted_program'])) {
+            $inferred = $this->inferProgramKeahlian($rombel?->kelas?->nama_kelas ?? $student->dapodik?->rombel_saat_ini);
+            if ($inferred) {
+                $additional['accepted_program'] = $inferred;
+            }
+        }
+        if ($student->penempatan) {
+            if (empty($additional['pkl_company']) && $student->penempatan->industri?->nama_industri) {
+                $additional['pkl_company'] = $student->penempatan->industri->nama_industri;
+            }
+            if (empty($additional['pkl_address']) && $student->penempatan->industri?->alamat) {
+                $additional['pkl_address'] = $student->penempatan->industri->alamat;
+            }
+            if (empty($additional['pkl_period']) && $student->penempatan->tanggal_mulai) {
+                $additional['pkl_period'] = $student->penempatan->tanggal_mulai_formatted . ' s.d. ' . $student->penempatan->tanggal_selesai_formatted;
+            }
+        }
+        $book->additional_data = $additional;
+        $book->updated_by = Auth::id();
+        $book->save();
+
+        // Tarik nilai dari NilaiUjianSemester
+        $nilaiRows = NilaiUjianSemester::with(['ujianSemester.tahunPelajaran', 'mataPelajaran'])
+            ->where('master_siswa_id', $student->id)
+            ->get();
+
+        $syncedPeriods = 0;
+        if ($nilaiRows->isNotEmpty()) {
+            $grouped = $nilaiRows->groupBy(function (NilaiUjianSemester $row) {
+                $tahun = $row->ujianSemester?->tahunPelajaran?->tahun ?? 'Tahun Aktif';
+                $semRaw = strtolower((string) ($row->ujianSemester?->semester ?? $row->ujianSemester?->tahunPelajaran?->semester ?? 'ganjil'));
+                $semester = str_contains($semRaw, 'genap') || $semRaw === '2' ? 'Genap' : 'Ganjil';
+                return $tahun . '|' . $semester;
+            });
+
+            foreach ($grouped as $key => $items) {
+                [$schoolYear, $semester] = explode('|', $key, 2);
+                $first = $items->first();
+
+                // Gabungkan rata-rata per mata pelajaran dalam semester tersebut
+                $grades = $items->groupBy(fn ($r) => $r->mataPelajaran?->nama_mapel ?? $r->nama_mapel ?? 'Mata Pelajaran')
+                    ->map(function ($subjectRows, $subjectName) {
+                        $avg = round((float) $subjectRows->avg(fn ($r) => $r->nilai_akhir ?? $r->nilai ?? 0), 2);
+                        return [
+                            'subject' => (string) $subjectName,
+                            'score' => $avg,
+                        ];
+                    })
+                    ->values()
+                    ->all();
+
+                $existingPeriod = $book->periods()
+                    ->where('school_year', $schoolYear)
+                    ->where('semester', $semester)
+                    ->first();
+
+                if ($existingPeriod) {
+                    if (empty($existingPeriod->grades)) {
+                        $existingPeriod->update([
+                            'grades' => $grades,
+                            'updated_by' => Auth::id(),
+                        ]);
+                        $syncedPeriods++;
+                    }
+                } else {
+                    $book->periods()->create([
+                        'tahun_pelajaran_id' => $first->ujianSemester?->tahun_pelajaran_id,
+                        'rombel_id' => $first->rombel_id ?? $rombel?->id,
+                        'school_year' => $schoolYear,
+                        'semester' => $semester,
+                        'grades' => $grades,
+                        'extracurriculars' => [],
+                        'sick_days' => 0,
+                        'permitted_days' => 0,
+                        'absent_days' => 0,
+                        'conduct' => 'Baik',
+                        'updated_by' => Auth::id(),
+                    ]);
+                    $syncedPeriods++;
+                }
+            }
+        }
+
+        $msg = $syncedPeriods > 0
+            ? "Sinkronisasi berhasil! Data dasar diperbarui & {$syncedPeriods} periode nilai semester ditarik dari data ujian SISFO."
+            : 'Data dasar Buku Induk telah disinkronkan dengan Dapodik & PKL (belum ada nilai ujian semester baru untuk ditarik).';
+
+        return back()->with('success', $msg);
     }
 
     public function storePeriod(Request $request, MasterSiswa $student)
@@ -115,16 +389,32 @@ class StudentMasterBookController extends Controller
             ['student_status' => 'aktif', 'updated_by' => Auth::id()]
         );
 
+        // Bersihkan baris kosong pada grades & extracurriculars sebelum validasi
+        $cleanGrades = collect($request->input('grades', []))
+            ->filter(fn ($row) => filled($row['subject'] ?? null) || filled($row['score'] ?? null))
+            ->values()
+            ->all();
+
+        $cleanEkskul = collect($request->input('extracurriculars', []))
+            ->filter(fn ($row) => filled($row['name'] ?? null))
+            ->values()
+            ->all();
+
+        $request->merge([
+            'grades' => $cleanGrades,
+            'extracurriculars' => $cleanEkskul,
+        ]);
+
         $validated = $request->validate([
             'period_id' => ['nullable', 'integer'],
             'tahun_pelajaran_id' => ['nullable', 'exists:tahun_pelajaran,id'],
             'school_year' => ['required', 'string', 'max:20'],
             'semester' => ['required', Rule::in(['Ganjil', 'Genap'])],
             'grades' => ['nullable', 'array', 'max:60'],
-            'grades.*.subject' => ['required_with:grades', 'string', 'max:255'],
-            'grades.*.score' => ['required_with:grades', 'numeric', 'min:0', 'max:100'],
+            'grades.*.subject' => ['required', 'string', 'max:255'],
+            'grades.*.score' => ['required', 'numeric', 'min:0', 'max:100'],
             'extracurriculars' => ['nullable', 'array', 'max:20'],
-            'extracurriculars.*.name' => ['required_with:extracurriculars', 'string', 'max:255'],
+            'extracurriculars.*.name' => ['required', 'string', 'max:255'],
             'extracurriculars.*.predicate' => ['nullable', 'string', 'max:100'],
             'extracurriculars.*.description' => ['nullable', 'string', 'max:500'],
             'sick_days' => ['required', 'integer', 'min:0', 'max:366'],
@@ -140,7 +430,7 @@ class StudentMasterBookController extends Controller
         }
 
         $payload = Arr::except($validated, 'period_id') + [
-            'rombel_id' => $rombel->id,
+            'rombel_id' => $period?->rombel_id ?? $rombel?->id,
             'updated_by' => Auth::id(),
         ];
 
@@ -153,7 +443,7 @@ class StudentMasterBookController extends Controller
             );
         }
 
-        return back()->with('success', 'Riwayat semester berhasil disimpan.');
+        return back()->with('success', 'Riwayat akademik semester berhasil disimpan.');
     }
 
     public function destroyPeriod(MasterSiswa $student, StudentMasterBookPeriod $period)
@@ -193,7 +483,7 @@ class StudentMasterBookController extends Controller
             ]);
         }
 
-        return back()->with('success', 'Lampiran Buku Induk berhasil diunggah.');
+        return back()->with('success', 'Lampiran dokumen Buku Induk berhasil diunggah.');
     }
 
     public function downloadAttachment(MasterSiswa $student, StudentMasterBookAttachment $attachment)
@@ -215,34 +505,73 @@ class StudentMasterBookController extends Controller
         return back()->with('success', 'Lampiran berhasil dihapus.');
     }
 
-    public function printStudent(MasterSiswa $student, StudentMasterBookPdfService $pdfService)
+    public function printStudent(Request $request, MasterSiswa $student, StudentMasterBookPdfService $pdfService)
     {
         $rombel = $this->authorizeStudent($student);
-        $student->load(['dapodik', 'masterBook.periods', 'masterBook.attachments']);
+        $student->load([
+            'dapodik',
+            'penempatan.industri',
+            'penempatan.guruPembimbing',
+            'prestasis',
+            'transcriptDiplomaNumber',
+            'masterBook.periods.rombel.kelas',
+            'masterBook.attachments',
+            'rombels.kelas',
+            'rombels.tahunPelajaran',
+            'rombels.waliKelas',
+        ]);
+
+        $disposition = $request->boolean('download') ? 'attachment' : 'inline';
+        $filename = 'Buku_Induk_' . $student->nis . '_' . str($student->nama_lengkap)->slug('_') . '.pdf';
 
         return response($pdfService->studentPacket($student, $rombel), 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="Buku_Induk_'.str($student->nama_lengkap)->slug('_').'.pdf"',
+            'Content-Disposition' => "{$disposition}; filename=\"{$filename}\"",
         ]);
     }
 
     public function printClass(Rombel $rombel, StudentMasterBookPdfService $pdfService)
     {
-        abort_unless($this->homeroomRombels()->contains('id', $rombel->id), 403);
-        $rombel->load(['kelas', 'tahunPelajaran', 'siswa' => fn ($query) => $query
-            ->with(['dapodik', 'masterBook.periods', 'masterBook.attachments'])
-            ->orderBy('nama_lengkap')]);
+        if (! $this->hasGlobalAccess()) {
+            abort_unless($this->homeroomRombels()->contains('id', $rombel->id), 403);
+        }
+
+        $rombel->load([
+            'kelas',
+            'tahunPelajaran',
+            'waliKelas',
+            'siswa' => fn ($query) => $query
+                ->with([
+                    'dapodik',
+                    'penempatan.industri',
+                    'penempatan.guruPembimbing',
+                    'prestasis',
+                    'transcriptDiplomaNumber',
+                    'masterBook.periods.rombel.kelas',
+                    'masterBook.attachments',
+                ])
+                ->orderBy('nama_lengkap'),
+        ]);
 
         abort_if($rombel->siswa->isEmpty(), 422, 'Rombel belum memiliki siswa.');
 
+        $filename = 'Buku_Induk_Kelas_' . str($rombel->kelas?->nama_kelas ?? 'kelas')->slug('_') . '.pdf';
+
         return response($pdfService->classPacket($rombel), 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="Buku_Induk_'.str($rombel->kelas?->nama_kelas ?? 'kelas')->slug('_').'.pdf"',
+            'Content-Disposition' => "inline; filename=\"{$filename}\"",
         ]);
     }
 
-    private function authorizeStudent(MasterSiswa $student): Rombel
+    private function authorizeStudent(MasterSiswa $student): ?Rombel
     {
+        if ($this->hasGlobalAccess()) {
+            return $student->rombels()
+                ->with(['kelas', 'tahunPelajaran', 'waliKelas'])
+                ->orderByDesc('rombels.id')
+                ->first();
+        }
+
         $rombel = $this->homeroomRombels()
             ->first(fn (Rombel $item) => $item->siswa()->where('master_siswa.id', $student->id)->exists());
 
@@ -251,14 +580,47 @@ class StudentMasterBookController extends Controller
         return $rombel;
     }
 
-    private function homeroomRombels()
+    private function availableRombels(bool $isGlobal, ?int $tahunPelajaranId): Collection
+    {
+        if (! $isGlobal) {
+            return $this->homeroomRombels();
+        }
+
+        return Rombel::query()
+            ->with(['kelas', 'tahunPelajaran', 'waliKelas'])
+            ->withCount('siswa')
+            ->when($tahunPelajaranId, fn ($q) => $q->where('tahun_pelajaran_id', $tahunPelajaranId))
+            ->get()
+            ->sortBy(fn (Rombel $r) => $r->kelas?->nama_kelas ?? '')
+            ->values();
+    }
+
+    private function homeroomRombels(): Collection
     {
         return Rombel::query()
-            ->with(['kelas', 'tahunPelajaran'])
+            ->with(['kelas', 'tahunPelajaran', 'waliKelas'])
             ->withCount('siswa')
             ->where('wali_kelas_id', Auth::id())
             ->whereHas('tahunPelajaran', fn ($query) => $query->where('is_active', true))
-            ->orderBy('kelas_id')
-            ->get();
+            ->get()
+            ->sortBy(fn (Rombel $r) => $r->kelas?->nama_kelas ?? '')
+            ->values();
+    }
+
+    private function inferProgramKeahlian(?string $namaKelas): ?string
+    {
+        if (! $namaKelas) {
+            return null;
+        }
+
+        $upper = strtoupper($namaKelas);
+        return match (true) {
+            str_contains($upper, 'RPL') || str_contains($upper, 'PPLG') => 'Pengembangan Perangkat Lunak dan Gim (RPL)',
+            str_contains($upper, 'TKJ') || str_contains($upper, 'TJKT') => 'Teknik Jaringan Komputer dan Telekomunikasi (TKJ)',
+            str_contains($upper, 'TEL') || str_contains($upper, 'TJA') => 'Teknik Jaringan Akses Telekomunikasi',
+            str_contains($upper, 'ANI') => 'Animasi',
+            str_contains($upper, 'DKV') || str_contains($upper, 'MM') => 'Desain Komunikasi Visual (DKV)',
+            default => null,
+        };
     }
 }

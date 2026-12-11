@@ -2,234 +2,957 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Buku Induk - {{ $student->nama_lengkap }}</title>
+    <title>Buku Induk Peserta Didik - {{ $student->nama_lengkap }}</title>
     <style>
-        @page { margin: 16mm 14mm 16mm 18mm; }
+        @page {
+            size: A4 portrait;
+            margin: 15mm 15mm 18mm 18mm;
+        }
         * { box-sizing: border-box; }
-        body { margin: 0; color: #111827; font-family: DejaVu Sans, sans-serif; font-size: 9pt; line-height: 1.35; }
-        h1, h2, h3, p { margin: 0; }
-        .cover { height: 225mm; text-align: center; position: relative; padding-top: 36mm; }
-        .cover-mark { width: 72px; height: 72px; margin: 0 auto 18px; border: 3px solid #b91c1c; color: #b91c1c; font-size: 24pt; font-weight: bold; line-height: 66px; }
-        .cover h1 { font-size: 22pt; letter-spacing: 0; }
-        .cover h2 { margin-top: 8px; font-size: 14pt; }
-        .cover .student-box { width: 78%; margin: 38mm auto 0; border: 1.5px solid #111827; padding: 14px; }
-        .cover .school { position: absolute; bottom: 16mm; width: 100%; font-size: 11pt; font-weight: bold; }
+        body {
+            margin: 0;
+            padding: 0;
+            color: #0f172a;
+            font-family: Helvetica, Arial, DejaVu Sans, sans-serif;
+            font-size: 8.8pt;
+            line-height: 1.42;
+        }
+        h1, h2, h3, h4, p { margin: 0; }
+
+        /* Fixed Page Footer for Inner Pages */
+        .page-footer {
+            position: fixed;
+            bottom: -11mm;
+            left: 0;
+            right: 0;
+            height: 8mm;
+            border-top: 0.6pt solid #cbd5e1;
+            padding-top: 2mm;
+            font-size: 7.2pt;
+            color: #64748b;
+        }
+        .page-footer table { width: 100%; border-collapse: collapse; }
+        .page-footer td { border: 0; padding: 0; }
+        .page-num:after { content: counter(page); }
+
+        /* COVER PAGE */
+        .cover-outer {
+            width: 100%;
+            height: 256mm;
+            border: 2.2pt solid #1e293b;
+            padding: 2.2mm;
+            position: relative;
+            background-color: #ffffff;
+            z-index: 10;
+        }
+        .cover-inner {
+            width: 100%;
+            height: 250mm;
+            border: 0.9pt solid #991b1b;
+            padding: 14mm 12mm 10mm 12mm;
+            text-align: center;
+            position: relative;
+        }
+        .cover-ministry {
+            font-size: 8.5pt;
+            font-weight: bold;
+            letter-spacing: 1.4px;
+            color: #475569;
+            text-transform: uppercase;
+        }
+        .cover-logo-wrap {
+            margin: 8mm auto 6mm auto;
+            height: 28mm;
+        }
+        .cover-logo-wrap img {
+            max-height: 28mm;
+            max-width: 65mm;
+        }
+        .cover-logo-fallback {
+            width: 24mm;
+            height: 24mm;
+            margin: 0 auto;
+            border: 2pt solid #991b1b;
+            color: #991b1b;
+            font-size: 18pt;
+            font-weight: bold;
+            line-height: 22mm;
+        }
+        .cover-divider {
+            width: 56mm;
+            height: 2pt;
+            background-color: #991b1b;
+            margin: 3mm auto 5mm auto;
+        }
+        .cover-title {
+            font-size: 20pt;
+            font-weight: bold;
+            color: #0f172a;
+            letter-spacing: 1px;
+        }
+        .cover-subtitle {
+            font-size: 11.5pt;
+            font-weight: bold;
+            color: #991b1b;
+            letter-spacing: 1.5px;
+            margin-top: 2mm;
+        }
+        .cover-docno {
+            margin-top: 2.5mm;
+            font-size: 8.5pt;
+            color: #475569;
+        }
+        .cover-card {
+            width: 88%;
+            margin: 11mm auto 0 auto;
+            border: 1pt solid #334155;
+            background-color: #f8fafc;
+            padding: 6mm 7mm;
+            text-align: left;
+        }
+        .cover-card-header {
+            font-size: 7.5pt;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: #64748b;
+            border-bottom: 0.8pt solid #cbd5e1;
+            padding-bottom: 2mm;
+            margin-bottom: 4mm;
+            text-align: center;
+        }
+        .cover-id-layout {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .cover-id-layout td {
+            border: 0;
+            padding: 0;
+            vertical-align: top;
+        }
+        .photo-frame {
+            width: 28mm;
+            height: 37mm;
+            border: 0.8pt solid #64748b;
+            background-color: #ffffff;
+            text-align: center;
+        }
+        .photo-frame img {
+            width: 28mm;
+            height: 37mm;
+        }
+        .photo-placeholder {
+            padding-top: 13mm;
+            font-size: 7.5pt;
+            font-weight: bold;
+            color: #94a3b8;
+            line-height: 1.4;
+        }
+        .cover-meta-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .cover-meta-table td {
+            border: 0;
+            padding: 1.6mm 1.5mm;
+            font-size: 9.2pt;
+            vertical-align: top;
+        }
+        .cover-meta-label {
+            width: 38%;
+            color: #475569;
+            font-weight: bold;
+        }
+        .cover-meta-sep {
+            width: 4%;
+            color: #64748b;
+        }
+        .cover-meta-val {
+            width: 58%;
+            color: #0f172a;
+            font-weight: bold;
+        }
+        .cover-footer {
+            position: absolute;
+            bottom: 9mm;
+            left: 10mm;
+            right: 10mm;
+            text-align: center;
+            border-top: 0.8pt solid #cbd5e1;
+            padding-top: 4mm;
+        }
+        .cover-school-name {
+            font-size: 12pt;
+            font-weight: bold;
+            color: #0f172a;
+            letter-spacing: 0.6px;
+        }
+        .cover-school-meta {
+            font-size: 8pt;
+            color: #475569;
+            margin-top: 1.2mm;
+            line-height: 1.45;
+        }
+
+        /* INNER PAGES */
         .page-break { page-break-before: always; }
-        .section { margin-bottom: 16px; page-break-inside: avoid; }
-        .document-header { border-bottom: 2px solid #991b1b; padding-bottom: 8px; margin-bottom: 14px; }
-        .document-header table { width: 100%; border: 0; }
-        .document-header td { border: 0; padding: 0; vertical-align: middle; }
-        .document-header .school-name { font-size: 13pt; font-weight: bold; }
-        .document-header .meta { color: #4b5563; font-size: 8pt; }
-        .section-title { margin-bottom: 7px; padding: 6px 9px; background: #991b1b; color: white; font-size: 10pt; font-weight: bold; }
-        table { width: 100%; border-collapse: collapse; }
-        th, td { border: 1px solid #6b7280; padding: 5px 6px; vertical-align: top; }
-        th { background: #f3f4f6; font-weight: bold; text-align: left; }
-        .label { width: 31%; background: #f9fafb; font-weight: bold; }
-        .number { width: 28px; text-align: center; }
-        .score { width: 70px; text-align: center; }
-        .muted { color: #6b7280; }
-        .signature { margin-top: 22px; page-break-inside: avoid; }
-        .signature td { width: 50%; border: 0; text-align: center; padding: 0 12px; }
-        .signature-space { height: 56px; }
-        .attachment-page { page-break-before: always; text-align: center; }
-        .attachment-page h2 { margin-bottom: 8px; font-size: 12pt; }
-        .attachment-page p { margin-bottom: 12px; color: #6b7280; }
-        .attachment-page img { max-width: 100%; max-height: 235mm; }
-        .footer-note { margin-top: 8px; text-align: right; color: #6b7280; font-size: 7pt; }
+        .running-header {
+            border-bottom: 1.6pt solid #991b1b;
+            padding-bottom: 2.5mm;
+            margin-bottom: 4.5mm;
+        }
+        .running-header table { width: 100%; border-collapse: collapse; }
+        .running-header td { border: 0; padding: 0; vertical-align: bottom; }
+        .rh-title { font-size: 9.5pt; font-weight: bold; color: #0f172a; letter-spacing: 0.3px; }
+        .rh-student { font-size: 9.2pt; font-weight: bold; color: #991b1b; }
+        .rh-sub { font-size: 7.4pt; color: #64748b; margin-top: 0.6mm; }
+
+        .section {
+            margin-bottom: 4.5mm;
+        }
+        .avoid-break {
+            page-break-inside: avoid;
+        }
+        .section-title {
+            background-color: #1e293b;
+            color: #ffffff;
+            padding: 1.8mm 3mm;
+            font-size: 8.8pt;
+            font-weight: bold;
+            letter-spacing: 0.4px;
+            border-left: 3.5pt solid #b91c1c;
+            margin-bottom: 2mm;
+        }
+
+        table.data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        table.data-table th,
+        table.data-table td {
+            border: 0.6pt solid #cbd5e1;
+            padding: 1.5mm 2.2mm;
+            vertical-align: top;
+            font-size: 8.4pt;
+        }
+        table.data-table th {
+            background-color: #f1f5f9;
+            color: #0f172a;
+            font-weight: bold;
+            text-align: left;
+            border-bottom: 0.9pt solid #94a3b8;
+        }
+        table.data-table tr:nth-child(even) td.zebra {
+            background-color: #f8fafc;
+        }
+        td.col-no {
+            width: 24px;
+            text-align: center;
+            color: #475569;
+            background-color: #f8fafc;
+            font-weight: bold;
+        }
+        td.col-label {
+            width: 33%;
+            background-color: #f8fafc;
+            color: #334155;
+            font-weight: bold;
+        }
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .font-bold { font-weight: bold; }
+        .muted { color: #64748b; }
+
+        .summary-row td {
+            background-color: #f1f5f9 !important;
+            font-weight: bold;
+            border-top: 0.9pt solid #64748b !important;
+        }
+
+        .sign-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 6mm;
+            page-break-inside: avoid;
+        }
+        .sign-table td {
+            width: 50%;
+            border: 0;
+            text-align: center;
+            vertical-align: top;
+            padding: 0 6mm;
+            font-size: 8.8pt;
+        }
+        .sign-space {
+            height: 20mm;
+        }
+        .end-banner {
+            margin-top: 7mm;
+            padding: 2.2mm;
+            border-top: 0.8pt double #94a3b8;
+            border-bottom: 0.8pt double #94a3b8;
+            text-align: center;
+            font-size: 7.8pt;
+            font-weight: bold;
+            letter-spacing: 1.2px;
+            color: #475569;
+        }
+
+        .attachment-page {
+            page-break-before: always;
+            text-align: center;
+        }
+        .attachment-page img {
+            max-width: 100%;
+            max-height: 220mm;
+            border: 0.6pt solid #cbd5e1;
+            padding: 2mm;
+        }
     </style>
 </head>
 <body>
     @php
         $dapodik = $student->dapodik;
-        $formatDate = fn ($date) => $date ? $date->copy()->locale('id')->translatedFormat('d F Y') : '-';
         $additional = $book?->additional_data ?? [];
+        $formatDate = function ($date) {
+            if (! $date) return '-';
+            try {
+                $c = $date instanceof \Carbon\CarbonInterface ? $date->copy() : \Carbon\Carbon::parse($date);
+                return $c->locale('id')->translatedFormat('d F Y');
+            } catch (\Throwable $e) {
+                return '-';
+            }
+        };
+
+        $kelasNama = $rombel?->kelas?->nama_kelas ?? $dapodik?->rombel_saat_ini ?? '-';
+        $programKeahlian = data_get($additional, 'accepted_program') ?: '-';
+        $bidangKeahlian = data_get($additional, 'bidang_keahlian') ?: 'Teknologi Informasi';
+        $noDokumen = data_get($additional, 'no_induk_dokumen') ?: ('BI-' . $student->nis);
+
+        // Bangun alamat lengkap standar Indonesia
+        $alamatParts = array_filter([
+            $dapodik?->alamat ?: $student->alamat,
+            ($dapodik?->rt || $dapodik?->rw) ? ('RT ' . ($dapodik?->rt ?: '-') . ' / RW ' . ($dapodik?->rw ?: '-')) : null,
+            $dapodik?->dusun ? ('Dusun ' . $dapodik->dusun) : null,
+            $dapodik?->kelurahan ? ('Desa/Kel. ' . $dapodik->kelurahan) : null,
+            $dapodik?->kecamatan ? ('Kec. ' . $dapodik->kecamatan) : null,
+            $dapodik?->kode_pos ? ('Kode Pos ' . $dapodik->kode_pos) : null,
+        ]);
+        $alamatLengkap = ! empty($alamatParts) ? implode(', ', $alamatParts) : '-';
+
+        $predicateFor = function ($score) {
+            if (! is_numeric($score)) return '-';
+            $s = (float) $score;
+            return match (true) {
+                $s >= 90 => 'A (Sangat Baik)',
+                $s >= 80 => 'B (Baik)',
+                $s >= 70 => 'C (Cukup)',
+                default  => 'D (Perlu Bimbingan)',
+            };
+        };
+
+        $statusLabelMap = [
+            'aktif' => 'Aktif Mengikuti Pembelajaran',
+            'lulus' => 'Tamat Belajar / Lulus',
+            'pindah' => 'Mutasi / Pindah Sekolah',
+            'keluar' => 'Mengundurkan Diri / Keluar',
+        ];
+        $statusCode = $book?->student_status ?: ($student->status === 'alumni' ? 'lulus' : 'aktif');
+        $statusResmi = $statusLabelMap[$statusCode] ?? ucfirst($statusCode);
+
+        $penempatan = $student->penempatan;
+        $pklCompany = data_get($additional, 'pkl_company') ?: $penempatan?->industri?->nama_industri;
+        $pklAddress = data_get($additional, 'pkl_address') ?: $penempatan?->industri?->alamat;
+        $pklPeriod = data_get($additional, 'pkl_period')
+            ?: ($penempatan?->tanggal_mulai ? ($penempatan->tanggal_mulai_formatted . ' s.d. ' . $penempatan->tanggal_selesai_formatted) : null);
+        $pklMentorIndustri = $penempatan?->nama_pembimbing_industri;
+        $pklMentorSekolah = $penempatan?->guruPembimbing?->nama_lengkap;
+        $pklScore = data_get($additional, 'pkl_score');
+        $pklCert = data_get($additional, 'pkl_certificate_number');
+
+        $scholarships = collect(data_get($additional, 'scholarships', []))
+            ->filter(fn ($r) => filled($r['year'] ?? null) || filled($r['source'] ?? null))
+            ->values();
     @endphp
 
-    <div class="cover">
-        <div class="cover-mark">BI</div>
-        <h1>BUKU INDUK PESERTA DIDIK</h1>
-        <h2>SEKOLAH MENENGAH KEJURUAN</h2>
-        <div class="student-box">
-            <div class="muted">Nama Peserta Didik</div>
-            <div style="font-size: 16pt; font-weight: bold; margin: 6px 0 12px;">{{ mb_strtoupper($student->nama_lengkap) }}</div>
-            <table>
-                <tr><td class="label">Nomor Induk</td><td>{{ $student->nis }}</td></tr>
-                <tr><td class="label">NISN</td><td>{{ $dapodik?->nisn ?: '-' }}</td></tr>
-                <tr><td class="label">Kelas</td><td>{{ $rombel->kelas?->nama_kelas ?: '-' }}</td></tr>
-            </table>
-        </div>
-        <div class="school">{{ mb_strtoupper($schoolName) }}<br><span style="font-size: 9pt; font-weight: normal;">NPSN {{ $npsn ?: '-' }}</span></div>
+    {{-- Footer tetap untuk halaman isi --}}
+    <div class="page-footer">
+        <table>
+            <tr>
+                <td>Buku Induk Peserta Didik &bull; {{ $schoolName }} ({{ $student->nis }} - {{ $student->nama_lengkap }})</td>
+                <td class="text-right">Halaman <span class="page-num"></span></td>
+            </tr>
+        </table>
     </div>
 
+    {{-- ================================================================= --}}
+    {{-- HALAMAN 1: SAMPUL / COVER RESMI BUKU INDUK PESERTA DIDIK          --}}
+    {{-- ================================================================= --}}
+    <div class="cover-outer">
+        <div class="cover-inner">
+            <div class="cover-ministry">Dokumen Arsip Negara &bull; Satuan Pendidikan Menengah Kejuruan</div>
+
+            <div class="cover-logo-wrap">
+                @if($schoolLogoDataUri)
+                    <img src="{{ $schoolLogoDataUri }}" alt="Logo Sekolah">
+                @else
+                    <div class="cover-logo-fallback">SMK</div>
+                @endif
+            </div>
+
+            <div class="cover-title">BUKU INDUK PESERTA DIDIK</div>
+            <div class="cover-subtitle">SEKOLAH MENENGAH KEJURUAN (SMK)</div>
+            <div class="cover-divider"></div>
+            <div class="cover-docno">Nomor Arsip Buku Induk: <strong>{{ $noDokumen }}</strong></div>
+
+            <div class="cover-card">
+                <div class="cover-card-header">Identitas Pokok Peserta Didik</div>
+                <table class="cover-id-layout">
+                    <tr>
+                        <td style="width: 33mm;">
+                            <div class="photo-frame">
+                                @if($studentPhotoDataUri)
+                                    <img src="{{ $studentPhotoDataUri }}" alt="Pas Foto">
+                                @else
+                                    <div class="photo-placeholder">PAS FOTO<br>RESMI<br>3 &times; 4 cm</div>
+                                @endif
+                            </div>
+                        </td>
+                        <td>
+                            <table class="cover-meta-table">
+                                <tr>
+                                    <td class="cover-meta-label">Nama Peserta Didik</td>
+                                    <td class="cover-meta-sep">:</td>
+                                    <td class="cover-meta-val" style="font-size: 10.5pt;">{{ mb_strtoupper($student->nama_lengkap) }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="cover-meta-label">Nomor Induk Siswa (NIS)</td>
+                                    <td class="cover-meta-sep">:</td>
+                                    <td class="cover-meta-val">{{ $student->nis }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="cover-meta-label">NISN</td>
+                                    <td class="cover-meta-sep">:</td>
+                                    <td class="cover-meta-val">{{ $dapodik?->nisn ?: '-' }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="cover-meta-label">Bidang Keahlian</td>
+                                    <td class="cover-meta-sep">:</td>
+                                    <td class="cover-meta-val">{{ $bidangKeahlian }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="cover-meta-label">Program / Konsentrasi</td>
+                                    <td class="cover-meta-sep">:</td>
+                                    <td class="cover-meta-val">{{ $programKeahlian }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="cover-meta-label">Kelas / Rombel</td>
+                                    <td class="cover-meta-sep">:</td>
+                                    <td class="cover-meta-val">{{ $kelasNama }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="cover-meta-label">Status Peserta Didik</td>
+                                    <td class="cover-meta-sep">:</td>
+                                    <td class="cover-meta-val">{{ $statusResmi }}</td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+
+            <div class="cover-footer">
+                <div class="cover-school-name">{{ mb_strtoupper($schoolName) }}</div>
+                <div class="cover-school-meta">
+                    NPSN: <strong>{{ $npsn ?: '-' }}</strong><br>
+                    {{ $schoolAddress }}
+                    @if($schoolPhone || $schoolEmail)
+                        <br>
+                        {{ $schoolPhone ? 'Telp. ' . $schoolPhone : '' }}
+                        {{ ($schoolPhone && $schoolEmail) ? ' • ' : '' }}
+                        {{ $schoolEmail ? 'Email: ' . $schoolEmail : '' }}
+                    @endif
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- ================================================================= --}}
+    {{-- HALAMAN 2: LEMBAR I - IDENTITAS DIRI & TEMPAT TINGGAL             --}}
+    {{-- ================================================================= --}}
     <div class="page-break">
         @include('pdf.partials.student-master-book-header')
+
         <div class="section">
-            <div class="section-title">A. IDENTITAS PESERTA DIDIK</div>
-            <table>
+            <div class="section-title">A. KETERANGAN TENTANG DIRI PESERTA DIDIK</div>
+            <table class="data-table">
+                @php
+                    $jkRaw = $student->jenis_kelamin ?: $dapodik?->jenis_kelamin;
+                    $jkFormatted = ($jkRaw === 'L' || strtolower((string) $jkRaw) === 'laki-laki')
+                        ? 'Laki-laki (L)'
+                        : (($jkRaw === 'P' || strtolower((string) $jkRaw) === 'perempuan') ? 'Perempuan (P)' : '-');
+
+                    $ttlFormatted = ($student->tempat_lahir ?: $dapodik?->tempat_lahir ?: '-')
+                        . ', ' . $formatDate($student->tanggal_lahir ?: $dapodik?->tanggal_lahir);
+
+                    $identityRows = [
+                        ['1', 'Nama Lengkap Peserta Didik', $student->nama_lengkap],
+                        ['2', 'Nomor Induk Siswa (NIS / NIPD)', $student->nis . ($dapodik?->nipd && $dapodik->nipd !== $student->nis ? ' / ' . $dapodik->nipd : '')],
+                        ['3', 'Nomor Induk Siswa Nasional (NISN)', $dapodik?->nisn],
+                        ['4', 'Nomor Induk Kependudukan (NIK)', $dapodik?->nik],
+                        ['5', 'Nomor Kartu Keluarga (No. KK)', $dapodik?->no_kk],
+                        ['6', 'No. Registrasi Akta Kelahiran', $dapodik?->no_registrasi_akta_lahir],
+                        ['7', 'Tempat, Tanggal Lahir', $ttlFormatted],
+                        ['8', 'Jenis Kelamin', $jkFormatted],
+                        ['9', 'Agama & Kepercayaan', $dapodik?->agama],
+                        ['10', 'Kewarganegaraan', data_get($additional, 'citizenship') ?: 'Indonesia (WNI)'],
+                        ['11', 'Anak ke- / Jumlah Saudara Kandung', ($dapodik?->anak_ke_berapa ?? '-') . ' dari ' . (($dapodik?->jumlah_saudara_kandung !== null) ? ($dapodik->jumlah_saudara_kandung + 1) . ' bersaudara (' . $dapodik->jumlah_saudara_kandung . ' saudara kandung)' : '-')],
+                        ['12', 'Status dalam Keluarga', data_get($additional, 'child_status') ?: 'Anak Kandung'],
+                        ['13', 'Bahasa Sehari-hari di Rumah', data_get($additional, 'daily_language') ?: 'Bahasa Indonesia'],
+                        ['14', 'Kegemaran / Hobi & Cita-cita', trim((data_get($additional, 'hobby') ?: '-') . ' / ' . (data_get($additional, 'aspiration') ?: '-'))],
+                    ];
+                @endphp
+                @foreach($identityRows as [$no, $label, $val])
+                    <tr>
+                        <td class="col-no">{{ $no }}.</td>
+                        <td class="col-label">{{ $label }}</td>
+                        <td class="zebra">{{ filled($val) ? $val : '-' }}</td>
+                    </tr>
+                @endforeach
+            </table>
+        </div>
+
+        <div class="section avoid-break">
+            <div class="section-title">B. KETERANGAN TEMPAT TINGGAL &amp; KONTAK</div>
+            <table class="data-table">
                 @foreach([
-                    'Nama lengkap' => $student->nama_lengkap,
-                    'NIS / NIPD' => $student->nis.' / '.($dapodik?->nipd ?: '-'),
-                    'NISN' => $dapodik?->nisn,
-                    'NIK' => $dapodik?->nik,
-                    'Tempat dan tanggal lahir' => ($student->tempat_lahir ?: $dapodik?->tempat_lahir ?: '-').', '.$formatDate($student->tanggal_lahir ?: $dapodik?->tanggal_lahir),
-                    'Jenis kelamin' => $student->jenis_kelamin === 'L' ? 'Laki-laki' : 'Perempuan',
-                    'Agama' => $dapodik?->agama,
-                    'Kewarganegaraan' => data_get($additional, 'citizenship'),
-                    'Status dalam keluarga' => data_get($additional, 'child_status'),
-                    'Anak ke / jumlah saudara' => ($dapodik?->anak_ke_berapa ?: '-').' / '.($dapodik?->jumlah_saudara_kandung ?: '-'),
-                    'Nomor akta kelahiran' => $dapodik?->no_registrasi_akta_lahir,
-                    'Nomor Kartu Keluarga' => $dapodik?->no_kk,
-                    'Alamat lengkap' => $dapodik?->alamat ?: $student->alamat,
-                    'Jenis tinggal' => $dapodik?->jenis_tinggal,
-                    'Telepon / HP' => $dapodik?->hp ?: $dapodik?->telepon,
-                    'Email' => $dapodik?->email,
-                    'Bahasa sehari-hari' => data_get($additional, 'daily_language'),
-                    'Hobi / cita-cita' => trim((data_get($additional, 'hobby') ?: '-').' / '.(data_get($additional, 'aspiration') ?: '-')),
-                ] as $label => $value)
-                    <tr><td class="label">{{ $label }}</td><td>{{ filled($value) ? $value : '-' }}</td></tr>
+                    ['15', 'Alamat Lengkap Tempat Tinggal', $alamatLengkap],
+                    ['16', 'Status / Jenis Tempat Tinggal', $dapodik?->jenis_tinggal],
+                    ['17', 'Alat Transportasi & Jarak ke Sekolah', ($dapodik?->alat_transportasi ?: '-') . ($dapodik?->jarak_rumah_ke_sekolah ? ' (' . $dapodik->jarak_rumah_ke_sekolah . ' km)' : '')],
+                    ['18', 'Nomor Telepon / HP Peserta Didik', $dapodik?->hp ?: $dapodik?->telepon],
+                    ['19', 'Alamat Surat Elektronik (Email)', $dapodik?->email],
+                ] as [$no, $label, $val])
+                    <tr>
+                        <td class="col-no">{{ $no }}.</td>
+                        <td class="col-label">{{ $label }}</td>
+                        <td class="zebra">{{ filled($val) ? $val : '-' }}</td>
+                    </tr>
                 @endforeach
             </table>
         </div>
     </div>
 
+    {{-- ================================================================= --}}
+    {{-- HALAMAN 3: LEMBAR II - KELUARGA, PENERIMAAN, KESEHATAN, BEASISWA  --}}
+    {{-- ================================================================= --}}
     <div class="page-break">
         @include('pdf.partials.student-master-book-header')
-        <div class="section">
-            <div class="section-title">B. DATA ORANG TUA DAN WALI</div>
-            <table>
-                <thead><tr><th>Data</th><th>Ayah</th><th>Ibu</th><th>Wali</th></tr></thead>
+
+        <div class="section avoid-break">
+            <div class="section-title">C. KETERANGAN TENTANG ORANG TUA KANDUNG DAN WALI</div>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th style="width: 24px; text-align: center;">No.</th>
+                        <th style="width: 25%;">Unsur Data Keluarga</th>
+                        <th style="width: 24%;">Ayah Kandung</th>
+                        <th style="width: 24%;">Ibu Kandung</th>
+                        <th style="width: 23%;">Wali Peserta Didik</th>
+                    </tr>
+                </thead>
                 <tbody>
                     @foreach([
-                        'Nama' => [$dapodik?->nama_ayah, $dapodik?->nama_ibu, $dapodik?->nama_wali],
-                        'NIK' => [$dapodik?->nik_ayah, $dapodik?->nik_ibu, $dapodik?->nik_wali],
-                        'Tahun lahir' => [$dapodik?->tahun_lahir_ayah, $dapodik?->tahun_lahir_ibu, $dapodik?->tahun_lahir_wali],
-                        'Pendidikan' => [$dapodik?->jenjang_pendidikan_ayah, $dapodik?->jenjang_pendidikan_ibu, $dapodik?->jenjang_pendidikan_wali],
-                        'Pekerjaan' => [$dapodik?->pekerjaan_ayah, $dapodik?->pekerjaan_ibu, $dapodik?->pekerjaan_wali],
-                        'Penghasilan' => [$dapodik?->penghasilan_ayah, $dapodik?->penghasilan_ibu, $dapodik?->penghasilan_wali],
-                    ] as $label => $values)
-                        <tr><td class="label">{{ $label }}</td>@foreach($values as $value)<td>{{ $value ?: '-' }}</td>@endforeach</tr>
+                        ['20', 'Nama Lengkap', [$dapodik?->nama_ayah, $dapodik?->nama_ibu, $dapodik?->nama_wali]],
+                        ['21', 'NIK', [$dapodik?->nik_ayah, $dapodik?->nik_ibu, $dapodik?->nik_wali]],
+                        ['22', 'Tahun Lahir', [$dapodik?->tahun_lahir_ayah, $dapodik?->tahun_lahir_ibu, $dapodik?->tahun_lahir_wali]],
+                        ['23', 'Pendidikan Terakhir', [$dapodik?->jenjang_pendidikan_ayah, $dapodik?->jenjang_pendidikan_ibu, $dapodik?->jenjang_pendidikan_wali]],
+                        ['24', 'Pekerjaan Utama', [$dapodik?->pekerjaan_ayah, $dapodik?->pekerjaan_ibu, $dapodik?->pekerjaan_wali]],
+                        ['25', 'Penghasilan Bulanan', [$dapodik?->penghasilan_ayah, $dapodik?->penghasilan_ibu, $dapodik?->penghasilan_wali]],
+                    ] as [$no, $label, $vals])
+                        <tr>
+                            <td class="col-no">{{ $no }}.</td>
+                            <td class="col-label">{{ $label }}</td>
+                            @foreach($vals as $v)
+                                <td class="zebra">{{ filled($v) ? $v : '-' }}</td>
+                            @endforeach
+                        </tr>
                     @endforeach
-                    <tr><td class="label">Nomor yang dapat dihubungi</td><td colspan="3">{{ data_get($additional, 'guardian_phone') ?: '-' }}</td></tr>
+                    <tr>
+                        <td class="col-no">26.</td>
+                        <td class="col-label">Alamat &amp; No. Telepon Orang Tua/Wali</td>
+                        <td colspan="3" class="zebra">
+                            {{ data_get($additional, 'parent_address') ?: ($dapodik?->alamat ?: $student->alamat ?: '-') }}
+                            &bull; Telp/HP: <strong>{{ data_get($additional, 'guardian_phone') ?: ($dapodik?->telepon ?: '-') }}</strong>
+                        </td>
+                    </tr>
                 </tbody>
             </table>
         </div>
-        <div class="section">
-            <div class="section-title">C. PENERIMAAN DI SEKOLAH</div>
-            <table>
+
+        <div class="section avoid-break">
+            <div class="section-title">D. KETERANGAN PENDIDIKAN SEBELUMNYA &amp; PENERIMAAN DI SEKOLAH INI</div>
+            <table class="data-table">
                 @foreach([
-                    'Tanggal diterima' => $formatDate($book?->admission_date),
-                    'Status penerimaan' => $book?->admission_status,
-                    'Diterima di tingkat' => data_get($additional, 'accepted_grade'),
-                    'Program/konsentrasi keahlian' => data_get($additional, 'accepted_program'),
-                    'Sekolah asal' => $book?->previous_school ?: $dapodik?->sekolah_asal,
-                    'Nomor ijazah sebelumnya' => $book?->previous_diploma_number,
-                    'Tanggal ijazah sebelumnya' => $formatDate($book?->previous_diploma_date),
-                ] as $label => $value)
-                    <tr><td class="label">{{ $label }}</td><td>{{ $value ?: '-' }}</td></tr>
+                    ['27', 'Asal Sekolah Sebelumnya (SMP/MTs/Sederajat)', $book?->previous_school ?: $dapodik?->sekolah_asal],
+                    ['28', 'Nomor & Tanggal Ijazah Sebelumnya', ($book?->previous_diploma_number ?: $dapodik?->no_seri_ijazah ?: '-') . ' / ' . $formatDate($book?->previous_diploma_date)],
+                    ['29', 'Nomor SKHUN / No. Peserta Ujian Nasional', ($dapodik?->skhun ?: '-') . ($dapodik?->no_peserta_ujian_nasional ? ' / ' . $dapodik->no_peserta_ujian_nasional : '')],
+                    ['30', 'Tanggal Diterima & Status Penerimaan', $formatDate($book?->admission_date) . ' (' . ($book?->admission_status ?: 'Peserta Didik Baru') . ')'],
+                    ['31', 'Diterima di Tingkat / Program Keahlian', (data_get($additional, 'accepted_grade') ?: 'X') . ' — ' . ($programKeahlian !== '-' ? $programKeahlian : $kelasNama)],
+                ] as [$no, $label, $val])
+                    <tr>
+                        <td class="col-no">{{ $no }}.</td>
+                        <td class="col-label">{{ $label }}</td>
+                        <td class="zebra">{{ filled($val) ? $val : '-' }}</td>
+                    </tr>
                 @endforeach
             </table>
         </div>
-        <div class="section">
-            <div class="section-title">D. KESEHATAN DAN PERKEMBANGAN FISIK</div>
-            <table>
-                <tr><td class="label">Golongan darah</td><td>{{ $book?->blood_type ?: '-' }}</td><td class="label">Kebutuhan khusus</td><td>{{ $book?->special_needs_notes ?: $dapodik?->kebutuhan_khusus ?: '-' }}</td></tr>
-                <tr><td class="label">Tinggi / berat badan</td><td>{{ $dapodik?->tinggi_badan ?: '-' }} cm / {{ $dapodik?->berat_badan ?: '-' }} kg</td><td class="label">Lingkar kepala</td><td>{{ $dapodik?->lingkar_kepala ?: '-' }} cm</td></tr>
-                <tr><td class="label">Riwayat penyakit</td><td colspan="3">{{ $book?->medical_history ?: '-' }}</td></tr>
-                <tr><td class="label">Catatan kesehatan</td><td colspan="3">{{ data_get($additional, 'health_notes') ?: '-' }}</td></tr>
+
+        <div class="section avoid-break">
+            <div class="section-title">E. KETERANGAN KESEHATAN &amp; JASMANI</div>
+            <table class="data-table">
+                <tr>
+                    <td class="col-no">32.</td>
+                    <td class="col-label" style="width: 24%;">Golongan Darah</td>
+                    <td style="width: 22%;">{{ $book?->blood_type ?: '-' }}</td>
+                    <td class="col-label" style="width: 24%;">Tinggi / Berat / Lingkar Kepala</td>
+                    <td>{{ $dapodik?->tinggi_badan ?: '-' }} cm / {{ $dapodik?->berat_badan ?: '-' }} kg / {{ $dapodik?->lingkar_kepala ?: '-' }} cm</td>
+                </tr>
+                <tr>
+                    <td class="col-no">33.</td>
+                    <td class="col-label">Kebutuhan Khusus</td>
+                    <td colspan="3">{{ $book?->special_needs_notes ?: $dapodik?->kebutuhan_khusus ?: 'Tidak Ada' }}</td>
+                </tr>
+                <tr>
+                    <td class="col-no">34.</td>
+                    <td class="col-label">Riwayat Penyakit / Kelainan Jasmani</td>
+                    <td colspan="3">{{ $book?->medical_history ?: '-' }}</td>
+                </tr>
+                <tr>
+                    <td class="col-no">35.</td>
+                    <td class="col-label">Catatan Pemeriksaan Kesehatan</td>
+                    <td colspan="3">{{ data_get($additional, 'health_notes') ?: '-' }}</td>
+                </tr>
             </table>
+        </div>
+
+        <div class="section avoid-break">
+            <div class="section-title">F. KETERANGAN BEASISWA &amp; PROGRAM BANTUAN PENDIDIKAN</div>
+            <table class="data-table">
+                <tr>
+                    <td class="col-label" style="width: 28%;">Kartu Indonesia Pintar (KIP)</td>
+                    <td style="width: 22%;">{{ $dapodik?->penerima_kip ? ($dapodik->penerima_kip . ($dapodik->nomor_kip ? ' (' . $dapodik->nomor_kip . ')' : '')) : '-' }}</td>
+                    <td class="col-label" style="width: 25%;">KPS / PKH &amp; Layak PIP</td>
+                    <td>KPS: {{ $dapodik?->penerima_kps ?: '-' }} &bull; PIP: {{ $dapodik?->layak_pip ?: '-' }}</td>
+                </tr>
+            </table>
+            @if($scholarships->isNotEmpty())
+                <table class="data-table" style="margin-top: 1.5mm;">
+                    <thead>
+                        <tr>
+                            <th style="width: 28px; text-align: center;">No.</th>
+                            <th style="width: 110px;">Tahun / Kelas</th>
+                            <th>Jenis / Sumber Beasiswa</th>
+                            <th>Keterangan</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($scholarships as $sc)
+                            <tr>
+                                <td class="text-center">{{ $loop->iteration }}</td>
+                                <td>{{ $sc['year'] ?? '-' }}</td>
+                                <td>{{ $sc['source'] ?? '-' }}</td>
+                                <td>{{ $sc['notes'] ?? '-' }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            @endif
         </div>
     </div>
 
+    {{-- ================================================================= --}}
+    {{-- HALAMAN 4+: LEMBAR III - CATATAN PERKEMBANGAN AKADEMIK SEMESTER   --}}
+    {{-- ================================================================= --}}
     @forelse($book?->periods ?? [] as $period)
+        @php
+            $grades = collect($period->grades ?? [])->filter(fn ($g) => filled($g['subject'] ?? null))->values();
+            $totalScore = $grades->sum(fn ($g) => (float) ($g['score'] ?? 0));
+            $avgScore = $grades->count() > 0 ? round($totalScore / $grades->count(), 2) : null;
+            $ekskuls = collect($period->extracurriculars ?? [])->filter(fn ($e) => filled($e['name'] ?? null))->values();
+            $periodKelas = $period->rombel?->kelas?->nama_kelas ?? $kelasNama;
+        @endphp
         <div class="page-break">
             @include('pdf.partials.student-master-book-header')
+
             <div class="section">
-                <div class="section-title">E. PERKEMBANGAN AKADEMIK - {{ $period->school_year }} / {{ mb_strtoupper($period->semester) }}</div>
-                <table>
-                    <thead><tr><th class="number">No.</th><th>Mata Pelajaran</th><th class="score">Nilai</th></tr></thead>
+                <div class="section-title">
+                    G. CAPAIAN HASIL BELAJAR SEMESTER &mdash; TAHUN PELAJARAN {{ $period->school_year }} (SEMESTER {{ mb_strtoupper($period->semester) }} &bull; KELAS {{ $periodKelas }})
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 28px; text-align: center;">No.</th>
+                            <th>Mata Pelajaran</th>
+                            <th style="width: 82px; text-align: center;">Nilai Akhir</th>
+                            <th style="width: 140px; text-align: center;">Predikat</th>
+                        </tr>
+                    </thead>
                     <tbody>
-                        @forelse($period->grades ?? [] as $grade)
-                            <tr><td class="number">{{ $loop->iteration }}</td><td>{{ $grade['subject'] ?? '-' }}</td><td class="score">{{ isset($grade['score']) ? number_format((float) $grade['score'], 2) : '-' }}</td></tr>
+                        @forelse($grades as $grade)
+                            <tr>
+                                <td class="text-center">{{ $loop->iteration }}</td>
+                                <td class="zebra">{{ $grade['subject'] ?? '-' }}</td>
+                                <td class="text-center font-bold">{{ isset($grade['score']) ? number_format((float) $grade['score'], 2) : '-' }}</td>
+                                <td class="text-center">{{ isset($grade['score']) ? $predicateFor($grade['score']) : '-' }}</td>
+                            </tr>
                         @empty
-                            <tr><td colspan="3" style="text-align:center;">Belum ada nilai.</td></tr>
+                            <tr>
+                                <td colspan="4" class="text-center muted" style="padding: 5mm;">Data nilai mata pelajaran pada semester ini belum diinput.</td>
+                            </tr>
                         @endforelse
+                        @if($grades->isNotEmpty())
+                            <tr class="summary-row">
+                                <td colspan="2" class="text-right">Jumlah Nilai / Rata-Rata Capaian Semester</td>
+                                <td class="text-center">{{ number_format($totalScore, 2) }}</td>
+                                <td class="text-center">Rata-rata: {{ number_format((float) $avgScore, 2) }}</td>
+                            </tr>
+                        @endif
                     </tbody>
                 </table>
             </div>
-            <div class="section">
-                <div class="section-title">F. EKSTRAKURIKULER DAN KEHADIRAN</div>
-                <table>
-                    <thead><tr><th class="number">No.</th><th>Kegiatan</th><th>Predikat</th><th>Keterangan</th></tr></thead>
+
+            <div class="section avoid-break">
+                <div class="section-title">KEGIATAN EKSTRAKURIKULER, KEHADIRAN &amp; CATATAN PERKEMBANGAN ({{ $period->school_year }} - {{ mb_strtoupper($period->semester) }})</div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 28px; text-align: center;">No.</th>
+                            <th style="width: 34%;">Kegiatan Ekstrakurikuler</th>
+                            <th style="width: 18%; text-align: center;">Predikat</th>
+                            <th>Keterangan Capaian</th>
+                        </tr>
+                    </thead>
                     <tbody>
-                        @forelse($period->extracurriculars ?? [] as $activity)
-                            <tr><td class="number">{{ $loop->iteration }}</td><td>{{ $activity['name'] ?? '-' }}</td><td>{{ $activity['predicate'] ?? '-' }}</td><td>{{ $activity['description'] ?? '-' }}</td></tr>
+                        @forelse($ekskuls as $activity)
+                            <tr>
+                                <td class="text-center">{{ $loop->iteration }}</td>
+                                <td>{{ $activity['name'] ?? '-' }}</td>
+                                <td class="text-center font-bold">{{ $activity['predicate'] ?: '-' }}</td>
+                                <td>{{ $activity['description'] ?: '-' }}</td>
+                            </tr>
                         @empty
-                            <tr><td colspan="4" style="text-align:center;">Belum ada kegiatan.</td></tr>
+                            <tr>
+                                <td colspan="4" class="text-center muted">Tidak ada catatan kegiatan ekstrakurikuler pada semester ini.</td>
+                            </tr>
                         @endforelse
                     </tbody>
                 </table>
-                <table style="margin-top:8px;">
-                    <tr><th>Sakit</th><td>{{ $period->sick_days }} hari</td><th>Izin</th><td>{{ $period->permitted_days }} hari</td><th>Tanpa Keterangan</th><td>{{ $period->absent_days }} hari</td></tr>
-                    <tr><th>Sikap/Perilaku</th><td colspan="5">{{ $period->conduct ?: '-' }}</td></tr>
-                    <tr><th>Catatan Perkembangan</th><td colspan="5">{{ $period->development_notes ?: '-' }}</td></tr>
+
+                <table class="data-table" style="margin-top: 2mm;">
+                    <tr>
+                        <th style="width: 18%;">Sakit</th>
+                        <td style="width: 15%;">{{ $period->sick_days }} hari</td>
+                        <th style="width: 18%;">Izin</th>
+                        <td style="width: 15%;">{{ $period->permitted_days }} hari</td>
+                        <th style="width: 20%;">Tanpa Keterangan</th>
+                        <td>{{ $period->absent_days }} hari</td>
+                    </tr>
+                    <tr>
+                        <th>Sikap / Perilaku</th>
+                        <td colspan="5"><strong>{{ $period->conduct ?: '-' }}</strong></td>
+                    </tr>
+                    <tr>
+                        <th>Catatan Wali Kelas</th>
+                        <td colspan="5">{{ $period->development_notes ?: '-' }}</td>
+                    </tr>
                 </table>
             </div>
         </div>
     @empty
         <div class="page-break">
             @include('pdf.partials.student-master-book-header')
-            <div class="section-title">E. PERKEMBANGAN AKADEMIK</div>
-            <p style="padding:30px; text-align:center; border:1px solid #9ca3af;">Riwayat semester belum diisi.</p>
+            <div class="section">
+                <div class="section-title">G. CAPAIAN HASIL BELAJAR PER SEMESTER</div>
+                <table class="data-table">
+                    <tr>
+                        <td class="text-center muted" style="padding: 12mm;">
+                            Riwayat nilai akademik per semester belum tercatat dalam Buku Induk peserta didik ini.
+                        </td>
+                    </tr>
+                </table>
+            </div>
         </div>
     @endforelse
 
+    {{-- ================================================================= --}}
+    {{-- HALAMAN KHUSUS SMK & PENUTUP: PKL, PRESTASI, BK, TAMAT & TTD      --}}
+    {{-- ================================================================= --}}
     <div class="page-break">
         @include('pdf.partials.student-master-book-header')
-        <div class="section">
-            <div class="section-title">G. MUTASI, KELULUSAN, DAN CATATAN</div>
-            <table>
-                <tr><td class="label">Status peserta didik</td><td>{{ ucfirst($book?->student_status ?: 'aktif') }}</td></tr>
-                <tr><td class="label">Tanggal pindah/keluar</td><td>{{ $formatDate($book?->transfer_date) }}</td></tr>
-                <tr><td class="label">Sekolah tujuan</td><td>{{ $book?->transfer_destination ?: '-' }}</td></tr>
-                <tr><td class="label">Alasan pindah/keluar</td><td>{{ $book?->transfer_reason ?: '-' }}</td></tr>
-                <tr><td class="label">Tanggal kelulusan</td><td>{{ $formatDate($book?->graduation_date ?: $student->graduated_at) }}</td></tr>
-                <tr><td class="label">Nomor ijazah</td><td>{{ $book?->graduation_certificate_number ?: $student->transcriptDiplomaNumber?->diploma_number ?: '-' }}</td></tr>
-                <tr><td class="label">Catatan perkembangan pendidikan</td><td>{{ data_get($additional, 'education_notes') ?: '-' }}</td></tr>
-                <tr><td class="label">Catatan wali kelas</td><td>{{ $book?->homeroom_notes ?: '-' }}</td></tr>
+
+        <div class="section avoid-break">
+            <div class="section-title">H. PRAKTIK KERJA LAPANGAN (PKL / PRAKERIN — KHUSUS SMK)</div>
+            <table class="data-table">
+                <tr>
+                    <td class="col-label">Mitra Dunia Usaha / Industri (DUDI)</td>
+                    <td><strong>{{ $pklCompany ?: '-' }}</strong></td>
+                    <td class="col-label" style="width: 22%;">Periode Pelaksanaan</td>
+                    <td style="width: 24%;">{{ $pklPeriod ?: '-' }}</td>
+                </tr>
+                <tr>
+                    <td class="col-label">Alamat Lokasi PKL</td>
+                    <td colspan="3">{{ $pklAddress ?: '-' }}</td>
+                </tr>
+                <tr>
+                    <td class="col-label">Pembimbing Industri / Sekolah</td>
+                    <td>{{ ($pklMentorIndustri ?: '-') . ' / ' . ($pklMentorSekolah ?: '-') }}</td>
+                    <td class="col-label">Nilai / No. Sertifikat</td>
+                    <td>{{ ($pklScore ?: '-') . ($pklCert ? ' (' . $pklCert . ')' : '') }}</td>
+                </tr>
             </table>
         </div>
-        <div class="section">
-            <div class="section-title">H. DAFTAR LAMPIRAN</div>
-            <table>
-                <thead><tr><th class="number">No.</th><th>Jenis</th><th>Judul Dokumen</th><th>Nama Berkas</th></tr></thead>
+
+        <div class="section avoid-break">
+            <div class="section-title">I. CATATAN PRESTASI &amp; BIMBINGAN KONSELING (BK)</div>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th style="width: 28px; text-align: center;">No.</th>
+                        <th>Nama Prestasi / Penghargaan</th>
+                        <th style="width: 105px; text-align: center;">Tanggal</th>
+                        <th>Keterangan</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($student->prestasis ?? [] as $prestasi)
+                        <tr>
+                            <td class="text-center">{{ $loop->iteration }}</td>
+                            <td class="font-bold">{{ $prestasi->nama_prestasi }}</td>
+                            <td class="text-center">{{ $formatDate($prestasi->tanggal) }}</td>
+                            <td>{{ $prestasi->keterangan ?: '-' }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="4" class="text-center muted">Belum ada catatan prestasi khusus yang terekam.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+            <table class="data-table" style="margin-top: 1.8mm;">
+                <tr>
+                    <td class="col-label">Catatan Bimbingan &amp; Konseling (Guru BK)</td>
+                    <td>{{ data_get($additional, 'bk_notes') ?: '-' }}</td>
+                </tr>
+                <tr>
+                    <td class="col-label">Catatan Akhir Wali Kelas</td>
+                    <td>{{ $book?->homeroom_notes ?: '-' }}</td>
+                </tr>
+            </table>
+        </div>
+
+        <div class="section avoid-break">
+            <div class="section-title">J. KETERANGAN MENINGGALKAN SEKOLAH &amp; PENELUSURAN TAMATAN</div>
+            <table class="data-table">
+                <tr>
+                    <td class="col-label">Status Akhir Peserta Didik</td>
+                    <td><strong>{{ $statusResmi }}</strong></td>
+                    <td class="col-label" style="width: 22%;">Tanggal Kelulusan</td>
+                    <td style="width: 24%;">{{ $formatDate($book?->graduation_date ?: $student->graduated_at) }}</td>
+                </tr>
+                <tr>
+                    <td class="col-label">Nomor Seri Ijazah SMK</td>
+                    <td>{{ $book?->graduation_certificate_number ?: $student->transcriptDiplomaNumber?->diploma_number ?: '-' }}</td>
+                    <td class="col-label">Tanggal Mutasi / Keluar</td>
+                    <td>{{ $formatDate($book?->transfer_date) }}</td>
+                </tr>
+                <tr>
+                    <td class="col-label">Pindah ke Sekolah &amp; Alasan</td>
+                    <td colspan="3">
+                        {{ $book?->transfer_destination ? ($book->transfer_destination . ($book->transfer_reason ? ' — Alasan: ' . $book->transfer_reason : '')) : ($book?->transfer_reason ?: '-') }}
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-label">Setelah Tamat (Kuliah / Kerja / Wirausaha)</td>
+                    <td colspan="3">
+                        @php
+                            $pgAct = data_get($additional, 'post_graduation_activity');
+                            $pgInst = data_get($additional, 'post_graduation_institution');
+                            $pgStart = data_get($additional, 'post_graduation_start_date');
+                            $pgInc = data_get($additional, 'post_graduation_income');
+                            $pgSummary = array_filter([
+                                $pgAct,
+                                $pgInst ? ('di ' . $pgInst) : null,
+                                $pgStart ? ('Mulai: ' . $pgStart) : null,
+                                $pgInc ? ('Ket: ' . $pgInc) : null,
+                            ]);
+                        @endphp
+                        {{ ! empty($pgSummary) ? implode(' • ', $pgSummary) : '-' }}
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-label">Catatan Perkembangan Pendidikan</td>
+                    <td colspan="3">{{ data_get($additional, 'education_notes') ?: '-' }}</td>
+                </tr>
+            </table>
+        </div>
+
+        <div class="section avoid-break">
+            <div class="section-title">K. DAFTAR ARSIP DOKUMEN LAMPIRAN BUKU INDUK</div>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th style="width: 28px; text-align: center;">No.</th>
+                        <th style="width: 24%;">Kategori Dokumen</th>
+                        <th>Judul Arsip</th>
+                        <th style="width: 30%;">Nama Berkas</th>
+                    </tr>
+                </thead>
                 <tbody>
                     @forelse($book?->attachments ?? [] as $attachment)
                         <tr>
-                            <td class="number">{{ $loop->iteration }}</td>
+                            <td class="text-center">{{ $loop->iteration }}</td>
                             <td>{{ str($attachment->category)->replace('_', ' ')->title() }}</td>
                             <td>{{ $attachment->title }}</td>
                             <td>{{ $attachment->original_name }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="4" style="text-align:center;">Tidak ada lampiran.</td></tr>
+                        <tr>
+                            <td colspan="4" class="text-center muted">Tidak ada berkas lampiran tambahan.</td>
+                        </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-        <table class="signature">
+
+        <table class="sign-table">
             <tr>
-                <td>Wali Kelas,<div class="signature-space"></div><strong><u>{{ $rombel->waliKelas?->name ?? auth()->user()?->name }}</u></strong></td>
-                <td>Mengetahui,<br>Kepala Sekolah<div class="signature-space"></div><strong><u>{{ $principalName ?: '................................' }}</u></strong><br>NIP. {{ $principalNip ?: '-' }}</td>
+                <td>
+                    <br>Wali Kelas,
+                    <div class="sign-space"></div>
+                    <strong><u>{{ $rombel?->waliKelas?->name ?: '........................................' }}</u></strong>
+                </td>
+                <td>
+                    {{ $city }}, {{ now()->locale('id')->translatedFormat('d F Y') }}<br>
+                    Mengetahui, Kepala {{ $schoolName }}
+                    <div class="sign-space"></div>
+                    <strong><u>{{ $principalName ?: '........................................' }}</u></strong><br>
+                    <span class="muted">NIP. {{ $principalNip ?: '-' }}</span>
+                </td>
             </tr>
         </table>
-        <p class="footer-note">Dicetak dari SISFO pada {{ now()->locale('id')->translatedFormat('d F Y H:i') }}</p>
+
+        <div class="end-banner">
+            &mdash; AKHIR DOKUMEN RESMI BUKU INDUK PESERTA DIDIK &mdash;
+        </div>
     </div>
 
+    {{-- LAMPIRAN GAMBAR PENDUKUNG (AKTA / KK / IJAZAH / SERTIFIKAT) --}}
     @foreach($imageAttachments as $attachment)
         <div class="attachment-page">
-            <h2>LAMPIRAN: {{ mb_strtoupper($attachment->title) }}</h2>
-            <p>{{ $attachment->original_name }}</p>
+            @include('pdf.partials.student-master-book-header')
+            <div class="section-title">LAMPIRAN ARSIP: {{ mb_strtoupper($attachment->title) }} ({{ mb_strtoupper(str_replace('_', ' ', $attachment->category)) }})</div>
+            <p class="muted" style="margin-bottom: 3mm; font-size: 8pt;">Berkas: {{ $attachment->original_name }}</p>
             <img src="{{ $attachment->data_uri }}" alt="{{ $attachment->title }}">
         </div>
     @endforeach

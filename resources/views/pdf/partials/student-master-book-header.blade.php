@@ -1,13 +1,13 @@
-<div class="document-header">
+<div class="running-header">
     <table>
         <tr>
-            <td>
-                <div class="school-name">{{ mb_strtoupper($schoolName) }}</div>
-                <div class="meta">BUKU INDUK PESERTA DIDIK · NPSN {{ $npsn ?: '-' }}</div>
+            <td style="width: 62%;">
+                <div class="rh-title">BUKU INDUK PESERTA DIDIK &mdash; {{ mb_strtoupper($schoolName) }}</div>
+                <div class="rh-sub">NPSN: {{ $npsn ?: '-' }} &bull; Dokumen Arsip Resmi Satuan Pendidikan</div>
             </td>
-            <td style="text-align:right;">
-                <strong>{{ $student->nama_lengkap }}</strong>
-                <div class="meta">NIS {{ $student->nis }} · NISN {{ $student->dapodik?->nisn ?: '-' }}</div>
+            <td style="width: 38%; text-align: right;">
+                <div class="rh-student">{{ mb_strtoupper($student->nama_lengkap) }}</div>
+                <div class="rh-sub">NIS: <strong>{{ $student->nis }}</strong> &bull; NISN: <strong>{{ $student->dapodik?->nisn ?: '-' }}</strong></div>
             </td>
         </tr>
     </table>

@@ -473,14 +473,33 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::put('/izin/{perizinan}', [IzinController::class, 'update'])->name('izin.update');
     Route::delete('/izin/{perizinan}', [IzinController::class, 'destroy'])->name('izin.destroy');
 
-    // Grup Route untuk Wali Kelas
-    Route::middleware(['role:Wali Kelas', 'permission:view wali kelas dashboard'])->prefix('wali-kelas')->name('wali-kelas.')->group(function () {
-        Route::get('/dashboard', [WaliKelasDashboardController::class, 'index'])->name('dashboard.index');
-        Route::middleware('permission:manage buku induk')->prefix('buku-induk')->name('buku-induk.')->group(function () {
+    // Buku Induk Siswa Terpadu (Waka Kesiswaan, Guru BK, Wali Kelas, Super Admin)
+    Route::middleware(['role:Super Admin|Waka Kesiswaan|Guru BK|Wali Kelas'])
+        ->prefix('buku-induk')
+        ->name('buku-induk.')
+        ->group(function () {
             Route::get('/', [StudentMasterBookController::class, 'index'])->name('index');
             Route::get('/kelas/{rombel}/cetak', [StudentMasterBookController::class, 'printClass'])->name('print-class');
             Route::get('/{student}/edit', [StudentMasterBookController::class, 'edit'])->name('edit');
             Route::put('/{student}', [StudentMasterBookController::class, 'update'])->name('update');
+            Route::post('/{student}/sync-sisfo', [StudentMasterBookController::class, 'syncFromSisfo'])->name('sync-sisfo');
+            Route::post('/{student}/semester', [StudentMasterBookController::class, 'storePeriod'])->name('periods.store');
+            Route::delete('/{student}/semester/{period}', [StudentMasterBookController::class, 'destroyPeriod'])->name('periods.destroy');
+            Route::post('/{student}/lampiran', [StudentMasterBookController::class, 'storeAttachment'])->name('attachments.store');
+            Route::get('/{student}/lampiran/{attachment}', [StudentMasterBookController::class, 'downloadAttachment'])->name('attachments.download');
+            Route::delete('/{student}/lampiran/{attachment}', [StudentMasterBookController::class, 'destroyAttachment'])->name('attachments.destroy');
+            Route::get('/{student}/cetak', [StudentMasterBookController::class, 'printStudent'])->name('print-student');
+        });
+
+    // Grup Route untuk Wali Kelas
+    Route::middleware(['role:Wali Kelas', 'permission:view wali kelas dashboard'])->prefix('wali-kelas')->name('wali-kelas.')->group(function () {
+        Route::get('/dashboard', [WaliKelasDashboardController::class, 'index'])->name('dashboard.index');
+        Route::prefix('buku-induk')->name('buku-induk.')->group(function () {
+            Route::get('/', [StudentMasterBookController::class, 'index'])->name('index');
+            Route::get('/kelas/{rombel}/cetak', [StudentMasterBookController::class, 'printClass'])->name('print-class');
+            Route::get('/{student}/edit', [StudentMasterBookController::class, 'edit'])->name('edit');
+            Route::put('/{student}', [StudentMasterBookController::class, 'update'])->name('update');
+            Route::post('/{student}/sync-sisfo', [StudentMasterBookController::class, 'syncFromSisfo'])->name('sync-sisfo');
             Route::post('/{student}/semester', [StudentMasterBookController::class, 'storePeriod'])->name('periods.store');
             Route::delete('/{student}/semester/{period}', [StudentMasterBookController::class, 'destroyPeriod'])->name('periods.destroy');
             Route::post('/{student}/lampiran', [StudentMasterBookController::class, 'storeAttachment'])->name('attachments.store');
