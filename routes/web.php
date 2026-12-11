@@ -677,6 +677,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
             // Route Stella Access Card
             Route::get('/kartu-akses', [\App\Http\Controllers\Kesiswaan\KartuAksesController::class, 'index'])->middleware('permission:manage kartu akses')->name('kartu-akses.index');
+            Route::post('/kartu-akses/set-kepala-sekolah', [\App\Http\Controllers\Kesiswaan\KartuAksesController::class, 'setKepalaSekolah'])->middleware('permission:manage kartu akses')->name('kartu-akses.set-kepala-sekolah');
             Route::get('/kartu-akses/{siswa}', [\App\Http\Controllers\Kesiswaan\KartuAksesController::class, 'show'])->middleware('permission:manage kartu akses')->name('kartu-akses.show');
             Route::get('/kartu-akses/{siswa}/cetak', [\App\Http\Controllers\Kesiswaan\KartuAksesController::class, 'cetak'])->middleware('permission:manage kartu akses')->name('kartu-akses.cetak');
             Route::post('/kartu-akses/cetak-masal', [\App\Http\Controllers\Kesiswaan\KartuAksesController::class, 'cetakMasal'])->middleware('permission:manage kartu akses')->name('kartu-akses.cetak-masal');

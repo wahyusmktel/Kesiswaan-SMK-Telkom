@@ -3,12 +3,16 @@
 namespace App\Http\Controllers\Kesiswaan;
 
 use App\Http\Controllers\Controller;
+use App\Models\AppSetting;
+use App\Models\MasterGuru;
 use App\Models\MasterSiswa;
 use App\Models\Rombel;
 use App\Models\TahunPelajaran;
 use App\Models\TranscriptConfig;
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Picqer\Barcode\BarcodeGeneratorPNG;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
@@ -51,7 +55,69 @@ class KartuAksesController extends Controller
 
         $siswa = $siswaQuery->orderBy('nama_lengkap')->paginate(20)->withQueryString();
 
-        return view('pages.kesiswaan.kartu-akses.index', compact('rombels', 'siswa'));
+        $kepsekData = $this->getKepalaSekolahData();
+        $selectedPrincipalId = AppSetting::first()?->principal_user_id;
+
+        // Daftar guru & pegawai aktif yang memiliki akun user (untuk dipilih sebagai Kepala Sekolah)
+        $guruUsers = MasterGuru::with(['user.digitalSignature', 'dapodikGuru'])
+            ->where('is_active', true)
+            ->whereNotNull('user_id')
+            ->orderBy('nama_lengkap')
+            ->get()
+            ->filter(fn ($g) => $g->user !== null)
+            ->map(function ($g) {
+                $sig = $g->user->digitalSignature;
+                $hasSig = (bool) ($sig && $sig->isReady());
+                return [
+                    'user_id' => $g->user_id,
+                    'nama' => $g->nama_lengkap ?: $g->user->name,
+                    'nip' => $g->dapodikGuru?->nip ?? $g->nuptk ?? $g->kode_guru ?? '-',
+                    'kategori' => $g->employee_category === MasterGuru::CATEGORY_TPA ? 'Pegawai' : 'Guru',
+                    'has_signature' => $hasSig,
+                ];
+            })
+            ->unique('user_id')
+            ->values();
+
+        return view('pages.kesiswaan.kartu-akses.index', compact(
+            'rombels',
+            'siswa',
+            'kepsekData',
+            'selectedPrincipalId',
+            'guruUsers'
+        ));
+    }
+
+    /**
+     * Simpan penetapan Kepala Sekolah untuk penandatanganan kartu pelajar/akses
+     */
+    public function setKepalaSekolah(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'principal_user_id' => 'nullable|exists:users,id',
+        ]);
+
+        $setting = AppSetting::first();
+        if (!$setting) {
+            $setting = AppSetting::create(['school_name' => 'SMK Telkom Lampung']);
+        }
+
+        $principalId = !empty($validated['principal_user_id']) ? (int) $validated['principal_user_id'] : null;
+        $setting->update(['principal_user_id' => $principalId]);
+
+        if ($principalId === null) {
+            return back()->with('success', 'Penetapan Kepala Sekolah dikembalikan ke mode deteksi otomatis (Dapodik / Role Kepala Sekolah murni).');
+        }
+
+        $user = User::with(['digitalSignature', 'masterGuru'])->find($principalId);
+        $nama = $user?->masterGuru?->nama_lengkap ?: $user?->name ?? 'Pegawai terpilih';
+        $hasSig = (bool) ($user?->digitalSignature && $user->digitalSignature->isReady());
+
+        $sigNote = $hasSig
+            ? 'Tanda tangan digital sudah aktif dan akan otomatis dimuat pada kartu.'
+            : 'Catatan: Akun ini belum mengaktifkan Tanda Tangan Digital, silakan aktifkan di menu Tanda Tangan Digital agar QR/TTD tampil di kartu.';
+
+        return back()->with('success', "Kepala Sekolah berhasil ditetapkan ke {$nama}. {$sigNote}");
     }
 
     /**
@@ -148,26 +214,29 @@ class KartuAksesController extends Controller
      */
     private function getKepalaSekolahData(): array
     {
-        $kepsek = null;
-        try {
-            $kepsek = User::whereHas('roles', function ($q) {
-                $q->where('name', 'Kepala Sekolah');
-            })->with(['digitalSignature', 'masterGuru.dapodikGuru'])->first();
-        } catch (\Throwable $e) {
-            $kepsek = null;
-        }
+        $resolved = AppSetting::resolveKepalaSekolahWithMeta();
+        $kepsek = $resolved['user'];
+        $source = $resolved['source'];
 
         $transcriptConfig = TranscriptConfig::first();
 
-        $nama = $kepsek?->name ?? $transcriptConfig?->principal_name ?? 'Kepala SMK Telkom Lampung';
-        $nip = $kepsek?->nip ?? $kepsek?->masterGuru?->dapodikGuru?->nip ?? $transcriptConfig?->principal_nip ?? '-';
-        $hasDigitalSignature = (bool) ($kepsek && $kepsek->digitalSignature && $kepsek->digitalSignature->isReady());
+        $nama = $kepsek?->masterGuru?->nama_lengkap ?? $kepsek?->name ?? $transcriptConfig?->principal_name ?? 'Kepala SMK Telkom Lampung';
+        $nip = $kepsek?->nip ?? $kepsek?->masterGuru?->dapodikGuru?->nip ?? $kepsek?->masterGuru?->nuptk ?? $transcriptConfig?->principal_nip ?? '-';
+        $digitalSig = $kepsek?->digitalSignature;
+        $hasDigitalSignature = (bool) ($digitalSig && $digitalSig->isReady());
+
+        $signatureImageUrl = null;
+        if ($digitalSig && $digitalSig->ttd_image_path && Storage::disk('public')->exists($digitalSig->ttd_image_path)) {
+            $signatureImageUrl = Storage::disk('public')->url($digitalSig->ttd_image_path);
+        }
 
         return [
             'user'          => $kepsek,
             'nama'          => $nama,
             'nip'           => $nip,
             'has_signature' => $hasDigitalSignature,
+            'signature_url' => $signatureImageUrl,
+            'source'        => $source,
         ];
     }
 

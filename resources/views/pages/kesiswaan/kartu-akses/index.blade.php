@@ -19,6 +19,105 @@
                 </div>
             </div>
 
+            @if(session('success'))
+                <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold flex items-center justify-between gap-2">
+                    <span>{{ session('success') }}</span>
+                    <button type="button" onclick="this.parentElement.remove()" class="text-emerald-600 hover:text-emerald-800 text-lg leading-none">&times;</button>
+                </div>
+            @endif
+
+            {{-- Pengaturan Penandatangan (Kepala Sekolah) --}}
+            @php
+                $sourceLabels = [
+                    'manual'   => 'Disetel Manual',
+                    'dapodik'  => 'Otomatis (Dapodik)',
+                    'role'     => 'Otomatis (Role Kepala Sekolah Murni)',
+                    'fallback' => 'Fallback Role',
+                    'none'     => 'Belum Ditemukan',
+                ];
+                $sourceText = $sourceLabels[$kepsekData['source'] ?? 'none'] ?? 'Otomatis';
+            @endphp
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200/80 p-5"
+                 x-data="{
+                    searchKepsek: '',
+                    selectedId: @js((string) ($selectedPrincipalId ?? '')),
+                    options: @js($guruUsers),
+                    get filteredOptions() {
+                        const q = (this.searchKepsek || '').trim().toLowerCase();
+                        if (!q) return this.options;
+                        return this.options.filter(o =>
+                            (o.nama || '').toLowerCase().includes(q) ||
+                            (o.nip || '').toLowerCase().includes(q)
+                        );
+                    }
+                 }">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div class="space-y-1.5">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs font-bold uppercase tracking-wider text-gray-500">Penandatangan Kartu (Kepala Sekolah)</span>
+                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold {{ ($kepsekData['source'] ?? '') === 'manual' ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-gray-100 text-gray-600 border border-gray-200' }}">
+                                {{ $sourceText }}
+                            </span>
+                            @if(!empty($kepsekData['has_signature']))
+                                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    ● TTD Digital Aktif
+                                </span>
+                            @else
+                                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                    ○ TTD Digital Belum Aktif
+                                </span>
+                            @endif
+                        </div>
+
+                        <div class="flex items-center gap-3">
+                            <div>
+                                <div class="text-sm font-black text-gray-900">{{ $kepsekData['nama'] }}</div>
+                                <div class="text-xs font-mono text-gray-500">NIP: {{ $kepsekData['nip'] }}</div>
+                            </div>
+                            @if(!empty($kepsekData['signature_url']))
+                                <img src="{{ $kepsekData['signature_url'] }}" alt="TTD Kepala Sekolah" class="h-9 max-w-[110px] object-contain border border-gray-200 rounded bg-gray-50 px-1.5 py-0.5">
+                            @endif
+                        </div>
+                    </div>
+
+                    <form method="POST" action="{{ route('kesiswaan.kartu-akses.set-kepala-sekolah') }}" class="flex flex-col sm:flex-row items-stretch sm:items-end gap-2 lg:w-auto w-full">
+                        @csrf
+                        <div class="sm:w-44">
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Cari Nama / NIP</label>
+                            <input type="text" x-model="searchKepsek" placeholder="Filter guru/pegawai..."
+                                   class="w-full rounded-md border-gray-300 text-xs py-2 px-3 focus:border-indigo-500 focus:ring-indigo-500">
+                        </div>
+                        <div class="sm:w-72">
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Pilih Kepala Sekolah</label>
+                            <select name="principal_user_id" x-model="selectedId"
+                                    class="w-full rounded-md border-gray-300 text-xs font-semibold py-2 px-3 focus:border-indigo-500 focus:ring-indigo-500">
+                                <option value="">-- Deteksi Otomatis (Dapodik / Role Murni) --</option>
+                                <template x-for="opt in filteredOptions" :key="opt.user_id">
+                                    <option :value="String(opt.user_id)"
+                                            :selected="String(opt.user_id) === String(selectedId)"
+                                            x-text="opt.nama + ' (' + opt.nip + ')' + (opt.has_signature ? ' ✓ TTD Digital' : '')">
+                                    </option>
+                                </template>
+                            </select>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button type="submit"
+                                    class="px-3.5 py-2 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition-colors">
+                                Simpan
+                            </button>
+                            @if($selectedPrincipalId)
+                                <button type="submit"
+                                        onclick="this.form.principal_user_id.value='';"
+                                        class="px-3 py-2 rounded-md bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 text-xs font-semibold transition-colors"
+                                        title="Kembalikan ke deteksi otomatis">
+                                    Otomatis
+                                </button>
+                            @endif
+                        </div>
+                    </form>
+                </div>
+            </div>
+
             {{-- Filter Section --}}
             <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
                 <form method="GET" action="{{ route('kesiswaan.kartu-akses.index') }}" class="flex flex-wrap gap-4 items-end">

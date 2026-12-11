@@ -364,15 +364,20 @@ class PilketosBilikController extends Controller
      */
     private function excludeKepalaSekolah(Collection $items): Collection
     {
+        $resolvedPrincipalId = AppSetting::resolveKepalaSekolah()?->id;
         $transcriptConfig = TranscriptConfig::first();
         $principalName = Str::lower(trim((string) ($transcriptConfig?->principal_name ?? '')));
         $principalNip = trim((string) ($transcriptConfig?->principal_nip ?? ''));
 
-        return $items->reject(function (PilketosDpt $dpt) use ($principalName, $principalNip) {
+        return $items->reject(function (PilketosDpt $dpt) use ($resolvedPrincipalId, $principalName, $principalNip) {
             $user = $dpt->masterGuru?->user;
+            if ($resolvedPrincipalId && $user && (int) $user->id === (int) $resolvedPrincipalId) {
+                return true;
+            }
+
             if ($user) {
                 $roleNames = $user->roles->pluck('name');
-                if ($roleNames->contains('Kepala Sekolah') && !$roleNames->contains('Super Admin')) {
+                if ($roleNames->contains('Kepala Sekolah') && !$roleNames->contains('Super Admin') && !$roleNames->contains('IT')) {
                     return true;
                 }
             }

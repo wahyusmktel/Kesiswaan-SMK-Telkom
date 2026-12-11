@@ -8,6 +8,7 @@ class AppSetting extends Model
 {
     protected $fillable = [
         'school_name',
+        'principal_user_id',
         'logo',
         'kop_surat_ukk',
         'favicon',
@@ -90,5 +91,87 @@ class AppSetting extends Model
         }
 
         return null;
+    }
+
+    public function principalUser()
+    {
+        return $this->belongsTo(User::class, 'principal_user_id');
+    }
+
+    /**
+     * Resolve user Kepala Sekolah yang sebenarnya dengan prioritas:
+     * 1. Penetapan manual (app_settings.principal_user_id)
+     * 2. Data Dapodik (jenis_ptk / tugas_tambahan mengandung "Kepala Sekolah")
+     * 3. Role "Kepala Sekolah" murni (mengabaikan akun Super Admin / IT)
+     * 4. Fallback: user pertama dengan role "Kepala Sekolah"
+     *
+     * @return array{user: ?\App\Models\User, source: string}
+     */
+    public static function resolveKepalaSekolahWithMeta(): array
+    {
+        $relations = ['digitalSignature', 'masterGuru.dapodikGuru'];
+
+        // 1. Penetapan manual di app_settings.principal_user_id
+        try {
+            $setting = static::first();
+            if ($setting && $setting->principal_user_id) {
+                $manualUser = User::with($relations)->find($setting->principal_user_id);
+                if ($manualUser) {
+                    return ['user' => $manualUser, 'source' => 'manual'];
+                }
+            }
+        } catch (\Throwable $e) {
+            // Abaikan jika kolom belum dimigrasi
+        }
+
+        // 2. Deteksi otomatis dari Dapodik (jenis_ptk / tugas_tambahan = Kepala Sekolah)
+        try {
+            $dapodikUser = User::with($relations)
+                ->whereHas('masterGuru.dapodikGuru', function ($q) {
+                    $q->where('jenis_ptk', 'like', '%Kepala Sekolah%')
+                        ->orWhere('tugas_tambahan', 'like', '%Kepala Sekolah%');
+                })
+                ->first();
+
+            if ($dapodikUser) {
+                return ['user' => $dapodikUser, 'source' => 'dapodik'];
+            }
+        } catch (\Throwable $e) {
+            // Lanjut ke fallback berikutnya
+        }
+
+        // 3. Deteksi role "Kepala Sekolah" murni (kecualikan Super Admin & IT)
+        try {
+            $pureRoleUser = User::with($relations)
+                ->whereHas('roles', fn ($q) => $q->where('name', 'Kepala Sekolah'))
+                ->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', ['Super Admin', 'IT']))
+                ->first();
+
+            if ($pureRoleUser) {
+                return ['user' => $pureRoleUser, 'source' => 'role'];
+            }
+        } catch (\Throwable $e) {
+            // Lanjut ke fallback terakhir
+        }
+
+        // 4. Fallback terakhir: user pertama dengan role Kepala Sekolah
+        try {
+            $fallbackUser = User::with($relations)
+                ->whereHas('roles', fn ($q) => $q->where('name', 'Kepala Sekolah'))
+                ->first();
+
+            if ($fallbackUser) {
+                return ['user' => $fallbackUser, 'source' => 'fallback'];
+            }
+        } catch (\Throwable $e) {
+            // Tidak ditemukan
+        }
+
+        return ['user' => null, 'source' => 'none'];
+    }
+
+    public static function resolveKepalaSekolah(): ?User
+    {
+        return static::resolveKepalaSekolahWithMeta()['user'];
     }
 }
