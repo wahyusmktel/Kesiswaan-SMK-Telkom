@@ -9,6 +9,7 @@ class AppSetting extends Model
     protected $fillable = [
         'school_name',
         'principal_user_id',
+        'principal_title',
         'logo',
         'kop_surat_ukk',
         'favicon',
@@ -173,5 +174,35 @@ class AppSetting extends Model
     public static function resolveKepalaSekolah(): ?User
     {
         return static::resolveKepalaSekolahWithMeta()['user'];
+    }
+
+    /**
+     * Format nama Kepala Sekolah menjadi Title Case yang rapi
+     * (mis. "DEDI EKO CAHYONO" + "S.Kom., Gr." => "Dedi Eko Cahyono, S.Kom., Gr.").
+     */
+    public static function formatKepalaSekolahName(string $rawName, ?string $gelar = null): string
+    {
+        $rawName = trim($rawName);
+        if ($rawName === '') {
+            return 'Kepala Sekolah';
+        }
+
+        $parts = explode(',', $rawName, 2);
+        $baseName = trim($parts[0]);
+        $existingSuffix = isset($parts[1]) ? trim($parts[1]) : '';
+
+        // Ubah nama utama menjadi Kapital Awal Setiap Kata (Title Case)
+        $formattedBase = \Illuminate\Support\Str::title(\Illuminate\Support\Str::lower($baseName));
+
+        $cleanGelar = trim(ltrim(trim((string) ($gelar ?? '')), ','));
+        if ($cleanGelar !== '') {
+            return "{$formattedBase}, {$cleanGelar}";
+        }
+
+        if ($existingSuffix !== '') {
+            return "{$formattedBase}, {$existingSuffix}";
+        }
+
+        return $formattedBase;
     }
 }

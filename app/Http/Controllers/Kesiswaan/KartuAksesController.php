@@ -56,7 +56,9 @@ class KartuAksesController extends Controller
         $siswa = $siswaQuery->orderBy('nama_lengkap')->paginate(20)->withQueryString();
 
         $kepsekData = $this->getKepalaSekolahData();
-        $selectedPrincipalId = AppSetting::first()?->principal_user_id;
+        $appSetting = AppSetting::first();
+        $selectedPrincipalId = $appSetting?->principal_user_id;
+        $principalTitle = $appSetting?->principal_title;
 
         // Daftar guru & pegawai aktif yang memiliki akun user (untuk dipilih sebagai Kepala Sekolah)
         $guruUsers = MasterGuru::with(['user.digitalSignature', 'dapodikGuru'])
@@ -84,6 +86,7 @@ class KartuAksesController extends Controller
             'siswa',
             'kepsekData',
             'selectedPrincipalId',
+            'principalTitle',
             'guruUsers'
         ));
     }
@@ -95,6 +98,7 @@ class KartuAksesController extends Controller
     {
         $validated = $request->validate([
             'principal_user_id' => 'nullable|exists:users,id',
+            'principal_title'   => 'nullable|string|max:100',
         ]);
 
         $setting = AppSetting::first();
@@ -103,14 +107,21 @@ class KartuAksesController extends Controller
         }
 
         $principalId = !empty($validated['principal_user_id']) ? (int) $validated['principal_user_id'] : null;
-        $setting->update(['principal_user_id' => $principalId]);
+        $principalTitle = trim((string) ($validated['principal_title'] ?? ''));
+        $principalTitle = $principalTitle !== '' ? $principalTitle : null;
+
+        $setting->update([
+            'principal_user_id' => $principalId,
+            'principal_title'   => $principalTitle,
+        ]);
 
         if ($principalId === null) {
             return back()->with('success', 'Penetapan Kepala Sekolah dikembalikan ke mode deteksi otomatis (Dapodik / Role Kepala Sekolah murni).');
         }
 
         $user = User::with(['digitalSignature', 'masterGuru'])->find($principalId);
-        $nama = $user?->masterGuru?->nama_lengkap ?: $user?->name ?? 'Pegawai terpilih';
+        $rawNama = $user?->masterGuru?->nama_lengkap ?: $user?->name ?? 'Pegawai terpilih';
+        $nama = AppSetting::formatKepalaSekolahName($rawNama, $principalTitle);
         $hasSig = (bool) ($user?->digitalSignature && $user->digitalSignature->isReady());
 
         $sigNote = $hasSig
@@ -219,8 +230,10 @@ class KartuAksesController extends Controller
         $source = $resolved['source'];
 
         $transcriptConfig = TranscriptConfig::first();
+        $appSetting = AppSetting::first();
 
-        $nama = $kepsek?->masterGuru?->nama_lengkap ?? $kepsek?->name ?? $transcriptConfig?->principal_name ?? 'Kepala SMK Telkom Lampung';
+        $rawNama = $kepsek?->masterGuru?->nama_lengkap ?? $kepsek?->name ?? $transcriptConfig?->principal_name ?? 'Kepala SMK Telkom Lampung';
+        $nama = AppSetting::formatKepalaSekolahName($rawNama, $appSetting?->principal_title);
         $nip = $kepsek?->nip ?? $kepsek?->masterGuru?->dapodikGuru?->nip ?? $kepsek?->masterGuru?->nuptk ?? $transcriptConfig?->principal_nip ?? '-';
         $digitalSig = $kepsek?->digitalSignature;
         $hasDigitalSignature = (bool) ($digitalSig && $digitalSig->isReady());

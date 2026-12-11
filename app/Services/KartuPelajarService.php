@@ -28,9 +28,11 @@ class KartuPelajarService
     public function getKepalaSekolahData(): array
     {
         $transcriptConfig = \App\Models\TranscriptConfig::first();
+        $appSetting = AppSetting::first();
         $kepsek = AppSetting::resolveKepalaSekolah();
 
-        $nama = $kepsek?->masterGuru?->nama_lengkap ?? $kepsek?->name ?? $transcriptConfig?->principal_name ?? 'Kepala Sekolah';
+        $rawNama = $kepsek?->masterGuru?->nama_lengkap ?? $kepsek?->name ?? $transcriptConfig?->principal_name ?? 'Kepala Sekolah';
+        $nama = AppSetting::formatKepalaSekolahName($rawNama, $appSetting?->principal_title);
         $nip = $kepsek?->nip ?? $kepsek?->masterGuru?->dapodikGuru?->nip ?? $kepsek?->masterGuru?->nuptk ?? $transcriptConfig?->principal_nip ?? '-';
         $signaturePath = null;
 

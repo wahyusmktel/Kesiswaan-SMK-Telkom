@@ -80,14 +80,14 @@
                         </div>
                     </div>
 
-                    <form method="POST" action="{{ route('kesiswaan.kartu-akses.set-kepala-sekolah') }}" class="flex flex-col sm:flex-row items-stretch sm:items-end gap-2 lg:w-auto w-full">
+                    <form method="POST" action="{{ route('kesiswaan.kartu-akses.set-kepala-sekolah') }}" class="flex flex-col md:flex-row items-stretch md:items-end gap-2 lg:w-auto w-full flex-wrap">
                         @csrf
-                        <div class="sm:w-44">
+                        <div class="md:w-40">
                             <label class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Cari Nama / NIP</label>
-                            <input type="text" x-model="searchKepsek" placeholder="Filter guru/pegawai..."
+                            <input type="text" x-model="searchKepsek" placeholder="Filter..."
                                    class="w-full rounded-md border-gray-300 text-xs py-2 px-3 focus:border-indigo-500 focus:ring-indigo-500">
                         </div>
-                        <div class="sm:w-72">
+                        <div class="md:w-64">
                             <label class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Pilih Kepala Sekolah</label>
                             <select name="principal_user_id" x-model="selectedId"
                                     class="w-full rounded-md border-gray-300 text-xs font-semibold py-2 px-3 focus:border-indigo-500 focus:ring-indigo-500">
@@ -100,14 +100,20 @@
                                 </template>
                             </select>
                         </div>
+                        <div class="md:w-44">
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Gelar (Opsional)</label>
+                            <input type="text" name="principal_title" value="{{ old('principal_title', $principalTitle) }}"
+                                   placeholder="Contoh: S.Kom., Gr."
+                                   class="w-full rounded-md border-gray-300 text-xs py-2 px-3 focus:border-indigo-500 focus:ring-indigo-500">
+                        </div>
                         <div class="flex items-center gap-2 shrink-0">
                             <button type="submit"
                                     class="px-3.5 py-2 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition-colors">
                                 Simpan
                             </button>
-                            @if($selectedPrincipalId)
+                            @if($selectedPrincipalId || $principalTitle)
                                 <button type="submit"
-                                        onclick="this.form.principal_user_id.value='';"
+                                        onclick="this.form.principal_user_id.value=''; this.form.principal_title.value='';"
                                         class="px-3 py-2 rounded-md bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 text-xs font-semibold transition-colors"
                                         title="Kembalikan ke deteksi otomatis">
                                     Otomatis
