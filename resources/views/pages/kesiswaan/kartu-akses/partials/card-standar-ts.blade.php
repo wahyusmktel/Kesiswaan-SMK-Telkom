@@ -204,8 +204,8 @@
             </div>
         </div>
 
-        {{-- BARIS BAWAH: BARCODE LEBIH PANJANG HINGGA MENDEKATI AREA TANDA TANGAN (TANPA BORDER OUTLINE) --}}
-        <div style="position: absolute; left: 3mm; bottom: 1.8mm; width: 56.5mm; background: transparent; border: none; padding: 0.4mm 0; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+        {{-- BARIS BAWAH: BARCODE (Dipadatkan sedikit ke kiri agar ruang nama & gelar Kepala Sekolah lega) --}}
+        <div style="position: absolute; left: 3mm; bottom: 1.8mm; width: 47.5mm; background: transparent; border: none; padding: 0.4mm 0; display: flex; flex-direction: column; align-items: center; justify-content: center;">
             @if($barcodeImg)
                 <img src="data:image/png;base64,{{ $barcodeImg }}" alt="Barcode" style="width: 100%; height: 7mm; object-fit: fill; display: block;">
             @endif
@@ -214,21 +214,25 @@
             </div>
         </div>
 
-        {{-- POJOK KANAN BAWAH: TANDA TANGAN QR CODE KEPALA SEKOLAH (Rapat & Presisi) --}}
-        <div style="position: absolute; right: 2.5mm; bottom: 1.8mm; width: 21mm; display: flex; flex-direction: column; align-items: center; text-align: center; z-index: 10;">
-            <div style="font-size: 3.8pt; font-weight: 600; color: #475569; line-height: 1.1; margin-bottom: 0.3mm;">
-                Pringsewu,<br>
-                <span style="font-weight: 800; color: #0f172a;">Kepala SMK Telkom</span>
+        {{-- POJOK KANAN BAWAH: TANDA TANGAN QR CODE KEPALA SEKOLAH --}}
+        @php
+            $kepsekNamaLen = mb_strlen((string) ($kepsekData['nama'] ?? ''));
+            $kepsekFontSize = $kepsekNamaLen > 34 ? '3.7pt' : ($kepsekNamaLen > 25 ? '4.0pt' : '4.4pt');
+        @endphp
+        <div style="position: absolute; right: 2mm; bottom: 1.8mm; width: 30mm; display: flex; flex-direction: column; align-items: center; text-align: center; z-index: 10;">
+            <div style="font-size: 3.8pt; font-weight: 600; color: #475569; line-height: 1.15; margin-bottom: 0.3mm;">
+                {{ $kepsekData['kota'] ?? 'Pringsewu' }},{{ !empty($kepsekData['tanggal_text']) ? ' ' . $kepsekData['tanggal_text'] : '' }}<br>
+                <span style="font-weight: 800; color: #0f172a;">Kepala SMK Telkom Lampung</span>
             </div>
 
             {{-- Box QR Code Tanda Tangan --}}
             <div style="margin: 0.3mm 0; display: flex; justify-content: center; align-items: center;">
                 @if(!empty($kepsekData['has_signature']) && !empty($qrCodeKepsek))
                     <div style="padding: 0.5mm; background: #ffffff; border: 0.8px solid #cbd5e1; border-radius: 1mm; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
-                        <img src="{{ $qrCodeKepsek }}" alt="TTD QR Code" style="width: 12.5mm; height: 12.5mm; display: block;">
+                        <img src="{{ $qrCodeKepsek }}" alt="TTD QR Code" style="width: 12.2mm; height: 12.2mm; display: block;">
                     </div>
                 @else
-                    <div style="width: 12.5mm; height: 12.5mm; border: 0.6px dashed #cbd5e1; border-radius: 1mm; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 3pt; color: #94a3b8; line-height: 1.1; background: #f8fafc;">
+                    <div style="width: 12.2mm; height: 12.2mm; border: 0.6px dashed #cbd5e1; border-radius: 1mm; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 3pt; color: #94a3b8; line-height: 1.1; background: #f8fafc;">
                         <span>TTD DIGITAL</span>
                         <span>BELUM AKTIF</span>
                     </div>
@@ -236,7 +240,7 @@
             </div>
 
             <div style="margin-top: 0.3mm; width: 100%;">
-                <div style="font-size: 4.5pt; font-weight: 800; text-decoration: underline; text-underline-offset: 1px; color: #0f172a; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 21mm;">
+                <div style="font-size: {{ $kepsekFontSize }}; font-weight: 800; text-decoration: underline; text-underline-offset: 1px; color: #0f172a; line-height: 1.15; white-space: normal; word-break: break-word;">
                     {{ $kepsekData['nama'] }}
                 </div>
                 <div style="font-size: 3.8pt; font-weight: 600; color: #64748b; line-height: 1.1; margin-top: 0.2mm; font-family: 'JetBrains Mono', monospace;">

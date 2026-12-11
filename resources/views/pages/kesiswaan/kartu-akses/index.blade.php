@@ -72,7 +72,10 @@
                         <div class="flex items-center gap-3">
                             <div>
                                 <div class="text-sm font-black text-gray-900">{{ $kepsekData['nama'] }}</div>
-                                <div class="text-xs font-mono text-gray-500">NIP: {{ $kepsekData['nip'] }}</div>
+                                <div class="text-xs font-mono text-gray-500">
+                                    NIP: {{ $kepsekData['nip'] }}
+                                    &bull; {{ $kepsekData['kota'] ?? 'Pringsewu' }}{{ !empty($kepsekData['tanggal_text']) ? ', ' . $kepsekData['tanggal_text'] : '' }}
+                                </div>
                             </div>
                             @if(!empty($kepsekData['signature_url']))
                                 <img src="{{ $kepsekData['signature_url'] }}" alt="TTD Kepala Sekolah" class="h-9 max-w-[110px] object-contain border border-gray-200 rounded bg-gray-50 px-1.5 py-0.5">
@@ -100,10 +103,21 @@
                                 </template>
                             </select>
                         </div>
-                        <div class="md:w-44">
+                        <div class="md:w-40">
                             <label class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Gelar (Opsional)</label>
                             <input type="text" name="principal_title" value="{{ old('principal_title', $principalTitle) }}"
                                    placeholder="Contoh: S.Kom., Gr."
+                                   class="w-full rounded-md border-gray-300 text-xs py-2 px-3 focus:border-indigo-500 focus:ring-indigo-500">
+                        </div>
+                        <div class="md:w-36">
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Nama Kota</label>
+                            <input type="text" name="kartu_akses_kota" value="{{ old('kartu_akses_kota', $kartuKota) }}"
+                                   placeholder="Pringsewu"
+                                   class="w-full rounded-md border-gray-300 text-xs py-2 px-3 focus:border-indigo-500 focus:ring-indigo-500">
+                        </div>
+                        <div class="md:w-40">
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Tanggal Kartu</label>
+                            <input type="date" name="kartu_akses_tanggal" value="{{ old('kartu_akses_tanggal', $kartuTanggal) }}"
                                    class="w-full rounded-md border-gray-300 text-xs py-2 px-3 focus:border-indigo-500 focus:ring-indigo-500">
                         </div>
                         <div class="flex items-center gap-2 shrink-0">
@@ -115,7 +129,7 @@
                                 <button type="submit"
                                         onclick="this.form.principal_user_id.value=''; this.form.principal_title.value='';"
                                         class="px-3 py-2 rounded-md bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 text-xs font-semibold transition-colors"
-                                        title="Kembalikan ke deteksi otomatis">
+                                        title="Kembalikan Kepala Sekolah ke deteksi otomatis">
                                     Otomatis
                                 </button>
                             @endif

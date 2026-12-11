@@ -10,6 +10,8 @@ class AppSetting extends Model
         'school_name',
         'principal_user_id',
         'principal_title',
+        'kartu_akses_kota',
+        'kartu_akses_tanggal',
         'logo',
         'kop_surat_ukk',
         'favicon',
@@ -48,6 +50,7 @@ class AppSetting extends Model
 
     protected $casts = [
         'allow_registration' => 'boolean',
+        'kartu_akses_tanggal' => 'date',
         'transformasi_slider_images' => 'array',
         'landing_popup_enabled' => 'boolean',
         'system_announcement_enabled' => 'boolean',

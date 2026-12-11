@@ -59,6 +59,8 @@ class KartuAksesController extends Controller
         $appSetting = AppSetting::first();
         $selectedPrincipalId = $appSetting?->principal_user_id;
         $principalTitle = $appSetting?->principal_title;
+        $kartuKota = $appSetting?->kartu_akses_kota ?: 'Pringsewu';
+        $kartuTanggal = $appSetting?->kartu_akses_tanggal?->format('Y-m-d');
 
         // Daftar guru & pegawai aktif yang memiliki akun user (untuk dipilih sebagai Kepala Sekolah)
         $guruUsers = MasterGuru::with(['user.digitalSignature', 'dapodikGuru'])
@@ -87,18 +89,22 @@ class KartuAksesController extends Controller
             'kepsekData',
             'selectedPrincipalId',
             'principalTitle',
+            'kartuKota',
+            'kartuTanggal',
             'guruUsers'
         ));
     }
 
     /**
-     * Simpan penetapan Kepala Sekolah untuk penandatanganan kartu pelajar/akses
+     * Simpan penetapan Kepala Sekolah, gelar, kota, dan tanggal cetak kartu
      */
     public function setKepalaSekolah(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'principal_user_id' => 'nullable|exists:users,id',
-            'principal_title'   => 'nullable|string|max:100',
+            'principal_user_id'   => 'nullable|exists:users,id',
+            'principal_title'     => 'nullable|string|max:100',
+            'kartu_akses_kota'    => 'nullable|string|max:80',
+            'kartu_akses_tanggal' => 'nullable|date',
         ]);
 
         $setting = AppSetting::first();
@@ -109,14 +115,19 @@ class KartuAksesController extends Controller
         $principalId = !empty($validated['principal_user_id']) ? (int) $validated['principal_user_id'] : null;
         $principalTitle = trim((string) ($validated['principal_title'] ?? ''));
         $principalTitle = $principalTitle !== '' ? $principalTitle : null;
+        $kota = trim((string) ($validated['kartu_akses_kota'] ?? ''));
+        $kota = $kota !== '' ? $kota : null;
+        $tanggal = !empty($validated['kartu_akses_tanggal']) ? $validated['kartu_akses_tanggal'] : null;
 
         $setting->update([
-            'principal_user_id' => $principalId,
-            'principal_title'   => $principalTitle,
+            'principal_user_id'   => $principalId,
+            'principal_title'     => $principalTitle,
+            'kartu_akses_kota'    => $kota,
+            'kartu_akses_tanggal' => $tanggal,
         ]);
 
         if ($principalId === null) {
-            return back()->with('success', 'Penetapan Kepala Sekolah dikembalikan ke mode deteksi otomatis (Dapodik / Role Kepala Sekolah murni).');
+            return back()->with('success', 'Pengaturan penandatangan kartu disimpan (mode deteksi otomatis Kepala Sekolah).');
         }
 
         $user = User::with(['digitalSignature', 'masterGuru'])->find($principalId);
@@ -243,6 +254,14 @@ class KartuAksesController extends Controller
             $signatureImageUrl = Storage::disk('public')->url($digitalSig->ttd_image_path);
         }
 
+        $kota = trim((string) ($appSetting?->kartu_akses_kota ?? '')) ?: 'Pringsewu';
+        $tanggalText = null;
+        if ($appSetting?->kartu_akses_tanggal) {
+            $tanggalText = \Carbon\Carbon::parse($appSetting->kartu_akses_tanggal)
+                ->locale('id')
+                ->translatedFormat('j F Y');
+        }
+
         return [
             'user'          => $kepsek,
             'nama'          => $nama,
@@ -250,6 +269,8 @@ class KartuAksesController extends Controller
             'has_signature' => $hasDigitalSignature,
             'signature_url' => $signatureImageUrl,
             'source'        => $source,
+            'kota'          => $kota,
+            'tanggal_text'  => $tanggalText,
         ];
     }
 
