@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Hubin;
 
+use App\Exports\PrakerinRombelExport;
 use App\Http\Controllers\Controller;
 use App\Models\Kelas;
 use App\Models\MasterGuru;
@@ -14,7 +15,9 @@ use App\Models\PrakerinSetting;
 use App\Services\PrakerinRombelImportService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Maatwebsite\Excel\Facades\Excel;
 use RealRashid\SweetAlert\Facades\Alert;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class RombelPklController extends Controller
 {
@@ -408,6 +411,44 @@ class RombelPklController extends Controller
         }
 
         return back();
+    }
+
+    /**
+     * Export seluruh informasi Rombel PKL beserta daftar anggota siswa (Anggota 1..N) ke Excel (.xlsx).
+     */
+    public function exportExcel(Request $request): BinaryFileResponse
+    {
+        $query = PrakerinRombel::with([
+            'industri',
+            'pembimbingInternal.guru.user',
+            'pembimbingExternal',
+            'penempatans.siswa.rombels.kelas',
+            'penempatans.siswa.dapodik',
+        ]);
+
+        if ($request->filled('search')) {
+            $s = trim((string) $request->search);
+            $query->where(function ($q) use ($s) {
+                $q->where('nama_rombel', 'like', "%{$s}%")
+                    ->orWhereHas('industri', fn ($sub) => $sub->where('nama_industri', 'like', "%{$s}%"))
+                    ->orWhereHas('pembimbingInternal', fn ($sub) => $sub->where('nama', 'like', "%{$s}%"))
+                    ->orWhereHas('pembimbingExternal', fn ($sub) => $sub->where('nama', 'like', "%{$s}%"));
+            });
+        }
+
+        if ($request->filled('prakerin_industri_id')) {
+            $query->where('prakerin_industri_id', $request->prakerin_industri_id);
+        }
+
+        if ($request->filled('status') && $request->status !== 'all') {
+            $query->where('status', $request->status);
+        }
+
+        $rombels = $query->orderBy('nama_rombel')->get();
+        $globalSetting = PrakerinSetting::first();
+        $fileName = 'Daftar_Rombel_PKL_dan_Anggota_' . now()->format('Ymd_His') . '.xlsx';
+
+        return Excel::download(new PrakerinRombelExport($rombels, $globalSetting), $fileName);
     }
 
     /**

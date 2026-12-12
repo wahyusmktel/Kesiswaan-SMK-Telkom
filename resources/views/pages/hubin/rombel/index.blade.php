@@ -216,7 +216,16 @@
                     <h3 class="font-bold text-gray-900 text-base">Daftar Rombongan Belajar PKL</h3>
                     <p class="text-xs text-gray-500">Menampilkan {{ $rombels->total() }} rombel PKL yang terdaftar</p>
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <a
+                        href="{{ route('hubin.rombel-pkl.export', request()->only(['search', 'prakerin_industri_id', 'status'])) }}"
+                        title="Download seluruh data Rombel PKL beserta daftar anggota siswa (Anggota 1, 2, 3, dst.) dalam format Excel (.xlsx)"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        <span>Export Excel</span>
+                    </a>
                     <button
                         type="button"
                         @click="openCreateModal()"
