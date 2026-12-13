@@ -117,6 +117,11 @@ class MasterSiswa extends Model
         return $this->hasOne(PrakerinPenempatan::class, 'master_siswa_id');
     }
 
+    public function prakerinRapor()
+    {
+        return $this->hasOne(PrakerinRapor::class, 'master_siswa_id');
+    }
+
     public function transcriptDiplomaNumber()
     {
         return $this->hasOne(TranscriptDiplomaNumber::class, 'master_siswa_id');

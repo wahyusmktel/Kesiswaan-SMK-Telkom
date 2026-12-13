@@ -1207,6 +1207,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('rombel-pkl/{rombel}/mapping', [\App\Http\Controllers\Hubin\RombelPklController::class, 'mapping'])->name('rombel-pkl.mapping');
         Route::post('rombel-pkl/{rombel}/mapping', [\App\Http\Controllers\Hubin\RombelPklController::class, 'storeMapping'])->name('rombel-pkl.mapping.store');
         Route::delete('rombel-pkl/{rombel}/mapping/{penempatan}', [\App\Http\Controllers\Hubin\RombelPklController::class, 'removeMapping'])->name('rombel-pkl.mapping.destroy');
+
+        // Rapor PKL (Standar e-Rapor SMK)
+        Route::prefix('rapor-pkl')->name('rapor-pkl.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Hubin\RaporPklController::class, 'index'])->name('index');
+            Route::post('/apply-bulk-meta', [\App\Http\Controllers\Hubin\RaporPklController::class, 'applyBulkMeta'])->name('apply-bulk-meta');
+            Route::get('/cetak-gabungan', [\App\Http\Controllers\Hubin\RaporPklController::class, 'bulkPdf'])->name('bulk-pdf');
+            Route::get('/{siswa}/edit', [\App\Http\Controllers\Hubin\RaporPklController::class, 'edit'])->name('edit');
+            Route::put('/{siswa}', [\App\Http\Controllers\Hubin\RaporPklController::class, 'update'])->name('update');
+            Route::post('/{siswa}/sync', [\App\Http\Controllers\Hubin\RaporPklController::class, 'syncMetadata'])->name('sync');
+            Route::get('/{siswa}/pdf', [\App\Http\Controllers\Hubin\RaporPklController::class, 'pdf'])->name('pdf');
+        });
     });
 
     // Grup Route untuk Guru Pembimbing (bisa diakses Guru Kelas)

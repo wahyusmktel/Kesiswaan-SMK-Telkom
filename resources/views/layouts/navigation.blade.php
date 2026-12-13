@@ -318,6 +318,7 @@
         <div x-show="expanded" x-collapse class="submenu-card">
             <a href="{{ route('hubin.industri.index') }}" class="submenu-item {{ request()->routeIs('hubin.industri.*') ? 'submenu-item-active' : '' }}"><span class="submenu-dot"></span>Industri Kerjasama</a>
             <a href="{{ route('hubin.rombel-pkl.index') }}" class="submenu-item {{ request()->routeIs('hubin.rombel-pkl.*') ? 'submenu-item-active' : '' }}"><span class="submenu-dot"></span>Rombel PKL</a>
+            <a href="{{ route('hubin.rapor-pkl.index') }}" class="submenu-item {{ request()->routeIs('hubin.rapor-pkl.*') ? 'submenu-item-active' : '' }}"><span class="submenu-dot"></span>Rapor PKL</a>
             <a href="{{ route('monitoring.bimbingan-laporan.index') }}" class="submenu-item {{ request()->routeIs('monitoring.bimbingan-laporan.*') ? 'submenu-item-active' : '' }}"><span class="submenu-dot"></span>Monitoring Bimbingan PKL</a>
             <a href="{{ route('super-admin.repository.index') }}" class="submenu-item {{ request()->routeIs('super-admin.repository.*') ? 'submenu-item-active' : '' }}"><span class="submenu-dot"></span>Repository Praktikum</a>
         </div>
@@ -325,6 +326,7 @@
             <div class="submenu-flyout-title">Akademik & PKL</div>
             <a href="{{ route('hubin.industri.index') }}" class="submenu-item {{ request()->routeIs('hubin.industri.*') ? 'submenu-item-active' : '' }}">Industri Kerjasama</a>
             <a href="{{ route('hubin.rombel-pkl.index') }}" class="submenu-item {{ request()->routeIs('hubin.rombel-pkl.*') ? 'submenu-item-active' : '' }}">Rombel PKL</a>
+            <a href="{{ route('hubin.rapor-pkl.index') }}" class="submenu-item {{ request()->routeIs('hubin.rapor-pkl.*') ? 'submenu-item-active' : '' }}">Rapor PKL</a>
             <a href="{{ route('monitoring.bimbingan-laporan.index') }}" class="submenu-item {{ request()->routeIs('monitoring.bimbingan-laporan.*') ? 'submenu-item-active' : '' }}">Monitoring Bimbingan PKL</a>
             <a href="{{ route('super-admin.repository.index') }}" class="submenu-item {{ request()->routeIs('super-admin.repository.*') ? 'submenu-item-active' : '' }}">Repository Praktikum</a>
         </div>
@@ -3602,6 +3604,19 @@
             </div>
             <span class="nav-text">Rombel PKL</span>
             <span class="nav-badge bg-emerald-100 text-emerald-700 text-[10px] font-black px-1.5 py-0.5 rounded-full ml-auto">PKL</span>
+        </a>
+    </li>
+    <li>
+        <a href="{{ route('hubin.rapor-pkl.index') }}" title="Penilaian & Cetak PDF Rapor PKL Siswa"
+            class="nav-link {{ request()->routeIs('hubin.rapor-pkl.*') ? 'nav-link-active' : 'nav-link-inactive' }}">
+            <div class="nav-icon-container">
+                <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+            </div>
+            <span class="nav-text">Rapor PKL</span>
+            <span class="nav-badge bg-rose-100 text-rose-700 text-[10px] font-black px-1.5 py-0.5 rounded-full ml-auto">RAPOR</span>
         </a>
     </li>
     <li>
