@@ -1193,6 +1193,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Grup Route untuk Hubin Sinergi UP dan Alumni & Super Admin
     Route::middleware(['auth', 'role:Hubin Sinergi UP dan Alumni|Super Admin|adminup'])->prefix('hubin')->name('hubin.')->group(function () {
+        Route::get('industri/export', [\App\Http\Controllers\Hubin\IndustriKerjasamaController::class, 'exportExcel'])->name('industri.export');
         Route::resource('industri', \App\Http\Controllers\Hubin\IndustriKerjasamaController::class)->except(['create', 'show', 'edit']);
         Route::get('industri/{industri}/mou-download', [\App\Http\Controllers\Hubin\IndustriKerjasamaController::class, 'downloadMou'])->name('industri.download-mou');
 

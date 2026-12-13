@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers\Hubin;
 
+use App\Exports\PrakerinIndustriExport;
 use App\Http\Controllers\Controller;
 use App\Models\PrakerinIndustri;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class IndustriKerjasamaController extends Controller
 {
@@ -210,5 +213,73 @@ class IndustriKerjasamaController extends Controller
             $industri->file_mou,
             'MoU-' . \Illuminate\Support\Str::slug($industri->nama_industri) . '.' . pathinfo($industri->file_mou, PATHINFO_EXTENSION)
         );
+    }
+
+    /**
+     * Export direktori Mitra Industri Kerjasama & Ringkasan Eksekutif ke Excel (.xlsx).
+     */
+    public function exportExcel(Request $request): BinaryFileResponse
+    {
+        $today = Carbon::today();
+        $in60Days = Carbon::today()->addDays(60);
+
+        $query = PrakerinIndustri::query()
+            ->withCount(['rombels', 'penempatans as siswa_pkl_count']);
+
+        $filterMeta = [];
+
+        if ($request->filled('search')) {
+            $s = trim((string) $request->search);
+            $filterMeta[] = "Cari: \"{$s}\"";
+            $query->where(function ($q) use ($s) {
+                $q->where('nama_industri', 'like', "%{$s}%")
+                    ->orWhere('kota', 'like', "%{$s}%")
+                    ->orWhere('nama_pic', 'like', "%{$s}%")
+                    ->orWhere('nomor_mou', 'like', "%{$s}%")
+                    ->orWhere('bidang_usaha', 'like', "%{$s}%");
+            });
+        }
+
+        if ($request->filled('status_mou') && $request->status_mou !== 'all') {
+            $filterMeta[] = 'Status MoU: ' . strtoupper(str_replace('_', ' ', (string) $request->status_mou));
+            switch ($request->status_mou) {
+                case 'aktif':
+                    $query->where('is_mou_active', true)
+                        ->where(function ($q) use ($today, $in60Days) {
+                            $q->whereNull('tanggal_akhir_mou')
+                                ->orWhere('tanggal_akhir_mou', '>', $in60Days);
+                        });
+                    break;
+                case 'segera_berakhir':
+                    $query->where('is_mou_active', true)
+                        ->whereNotNull('tanggal_akhir_mou')
+                        ->whereBetween('tanggal_akhir_mou', [$today, $in60Days]);
+                    break;
+                case 'berakhir':
+                    $query->where(function ($q) use ($today) {
+                        $q->whereNotNull('tanggal_akhir_mou')
+                            ->where('tanggal_akhir_mou', '<', $today);
+                    });
+                    break;
+                case 'nonaktif':
+                    $query->where('is_mou_active', false);
+                    break;
+            }
+        }
+
+        if ($request->filled('bidang_usaha') && $request->bidang_usaha !== 'all') {
+            $filterMeta[] = 'Bidang: ' . $request->bidang_usaha;
+            $query->where('bidang_usaha', $request->bidang_usaha);
+        }
+
+        if ($request->filled('bentuk_kerjasama') && $request->bentuk_kerjasama !== 'all') {
+            $filterMeta[] = 'Kerjasama: ' . $request->bentuk_kerjasama;
+            $query->whereJsonContains('bentuk_kerjasama', $request->bentuk_kerjasama);
+        }
+
+        $industriList = $query->orderBy('nama_industri')->get();
+        $fileName = 'Direktori_Mitra_Industri_Kerjasama_' . now()->format('Ymd_His') . '.xlsx';
+
+        return Excel::download(new PrakerinIndustriExport($industriList, $filterMeta), $fileName);
     }
 }

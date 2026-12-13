@@ -225,11 +225,19 @@
                         <h3 class="text-base font-bold text-slate-900">Daftar Mitra Industri Kerjasama</h3>
                         <p class="text-xs text-slate-500">Menampilkan {{ $industriList->firstItem() ?? 0 }} - {{ $industriList->lastItem() ?? 0 }} dari total {{ $industriList->total() }} industri mitra</p>
                     </div>
-                    <button type="button" @click="createModalOpen = true"
-                        class="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-100 transition shadow-sm">
-                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
-                        + Tambah Mitra
-                    </button>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <a href="{{ route('hubin.industri.export', request()->only(['search', 'status_mou', 'bidang_usaha', 'bentuk_kerjasama'])) }}"
+                           title="Download Direktori Mitra Industri &amp; Ringkasan Eksekutif dalam format Excel (.xlsx)"
+                           class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 transition shadow-sm">
+                            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                            <span>Export Excel</span>
+                        </a>
+                        <button type="button" @click="createModalOpen = true"
+                            class="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-100 transition shadow-sm">
+                            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                            + Tambah Mitra
+                        </button>
+                    </div>
                 </div>
 
                 <div class="overflow-x-auto">

@@ -81,6 +81,11 @@ class PrakerinIndustri extends Model
         return $this->hasMany(PrakerinRombel::class);
     }
 
+    public function penempatans()
+    {
+        return $this->hasMany(PrakerinPenempatan::class, 'prakerin_industri_id');
+    }
+
     /**
      * Menghitung status masa berlaku MoU
      * Return: 'aktif', 'segera_berakhir', 'berakhir', 'tanpa_mou'
