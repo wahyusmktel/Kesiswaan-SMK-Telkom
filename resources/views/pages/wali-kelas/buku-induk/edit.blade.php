@@ -106,12 +106,14 @@
         {{-- Navigation Tabs --}}
         <div class="bg-white rounded-xl border border-gray-200/80 px-3 shadow-sm overflow-x-auto">
             <nav class="flex min-w-max gap-1" aria-label="Bagian Buku Induk">
+                @php $legerList = $legerEntries ?? collect(); @endphp
                 @foreach([
                     'identity' => '1. Identitas & Keluarga (Dapodik)',
                     'history' => '2. Penerimaan, Kesehatan & Beasiswa',
                     'smk_ending' => '3. PKL, Prestasi, BK & Kelulusan',
                     'academic' => '4. Akademik Semester (' . $book->periods->count() . ')',
                     'attachments' => '5. Pas Foto & Lampiran (' . $book->attachments->count() . ')',
+                    'leger' => '6. Leger Nilai e-Rapor (' . $legerList->count() . ')',
                 ] as $key => $label)
                     <button type="button" @click="tab = '{{ $key }}'"
                         :class="tab === '{{ $key }}' ? 'border-rose-600 text-rose-700' : 'border-transparent text-gray-500 hover:text-gray-800'"
@@ -529,6 +531,128 @@
                     </div>
                 </div>
             </div>
+        </section>
+
+        {{-- TAB 6: LEGER NILAI E-RAPOR PER SEMESTER (DIUNGGAH OLEH WAKA KURIKULUM) --}}
+        <section x-show="tab === 'leger'" x-cloak class="space-y-4">
+            <div class="bg-white rounded-xl border border-gray-200/80 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                    <h3 class="text-sm font-black text-gray-900">Arsip Leger Nilai Rapor Per Semester (Sumber: e-Rapor SMK)</h3>
+                    <p class="text-xs text-gray-500 mt-0.5">
+                        Data leger nilai di bawah ini diunggah per semester oleh <strong>Waka Kurikulum</strong> dari hasil export resmi e-Rapor dan otomatis tercetak pada bagian paling bawah PDF Buku Induk.
+                    </p>
+                </div>
+                @hasanyrole('Kurikulum|Super Admin')
+                    <a href="{{ route('kurikulum.leger-buku-induk.index') }}"
+                       class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0 transition-colors">
+                        <span>Kelola Unggahan Leger Kurikulum</span>
+                    </a>
+                @endhasanyrole
+            </div>
+
+            @forelse($legerList as $idx => $entry)
+                @php
+                    $batch = $entry->batch;
+                    $grades = collect($entry->grades ?? []);
+                    $ekskuls = collect($entry->extracurriculars ?? []);
+                @endphp
+                <div class="bg-white rounded-xl border border-gray-200/80 shadow-sm overflow-hidden">
+                    <div class="bg-slate-900 text-white px-5 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded bg-rose-600 text-white text-[11px] font-black">
+                                SEMESTER {{ mb_strtoupper($batch->semester) }}
+                            </span>
+                            <span class="font-bold text-sm">Tahun Pelajaran {{ $batch->school_year }}</span>
+                            <span class="text-slate-300 text-xs">&bull; Kelas {{ $batch->class_name }}</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-3 text-xs text-slate-200 font-mono">
+                            <span>Jumlah: <strong class="text-white">{{ $entry->total_score !== null ? number_format((float) $entry->total_score, 0) : '-' }}</strong></span>
+                            <span>Rata-rata: <strong class="text-emerald-300">{{ $entry->average_score !== null ? number_format((float) $entry->average_score, 2) : '-' }}</strong></span>
+                            @if($entry->class_rank)
+                                <span>Peringkat: <strong class="text-amber-300">#{{ $entry->class_rank }}</strong></span>
+                            @endif
+                        </div>
+                    </div>
+
+                    <div class="p-5 space-y-4">
+                        {{-- Strip Matriks Kode Mapel --}}
+                        <div class="overflow-x-auto rounded-lg border border-gray-200">
+                            <table class="min-w-full divide-y divide-gray-200 text-xs">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        @foreach($grades as $g)
+                                            <th class="px-2.5 py-2 text-center font-mono font-bold text-gray-700" title="{{ $g['subject'] ?? $g['code'] }}">
+                                                {{ $g['code'] }}
+                                            </th>
+                                        @endforeach
+                                        <th class="px-2.5 py-2 text-center font-bold bg-slate-100 text-slate-800">Jml</th>
+                                        <th class="px-2.5 py-2 text-center font-bold bg-slate-100 text-indigo-700">Rata²</th>
+                                        <th class="px-2 py-2 text-center font-bold bg-rose-50 text-rose-800">S</th>
+                                        <th class="px-2 py-2 text-center font-bold bg-rose-50 text-rose-800">I</th>
+                                        <th class="px-2 py-2 text-center font-bold bg-rose-50 text-rose-800">A</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr class="divide-x divide-gray-100">
+                                        @foreach($grades as $g)
+                                            @php $sc = $g['score'] ?? null; @endphp
+                                            <td class="px-2.5 py-2 text-center font-mono font-semibold text-gray-900">
+                                                {{ $sc !== null ? (floor((float)$sc) == (float)$sc ? number_format((float)$sc, 0) : number_format((float)$sc, 1)) : '-' }}
+                                            </td>
+                                        @endforeach
+                                        <td class="px-2.5 py-2 text-center font-mono font-bold bg-slate-50">{{ $entry->total_score !== null ? number_format((float) $entry->total_score, 0) : '-' }}</td>
+                                        <td class="px-2.5 py-2 text-center font-mono font-black bg-slate-50 text-indigo-700">{{ $entry->average_score !== null ? number_format((float) $entry->average_score, 2) : '-' }}</td>
+                                        <td class="px-2 py-2 text-center font-mono">{{ $entry->sick_days }}</td>
+                                        <td class="px-2 py-2 text-center font-mono">{{ $entry->permitted_days }}</td>
+                                        <td class="px-2 py-2 text-center font-mono">{{ $entry->absent_days }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        {{-- Rincian Nama Mata Pelajaran --}}
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+                            @foreach($grades as $g)
+                                <div class="flex items-center justify-between rounded-md border border-gray-100 bg-gray-50/70 px-3 py-1.5">
+                                    <div class="truncate pr-2">
+                                        <span class="font-mono font-bold text-rose-700">{{ $g['code'] }}</span>
+                                        <span class="text-gray-400 mx-1">&mdash;</span>
+                                        <span class="text-gray-800">{{ $g['subject'] ?? $g['code'] }}</span>
+                                    </div>
+                                    <span class="font-mono font-black text-gray-900 shrink-0">
+                                        {{ isset($g['score']) && $g['score'] !== null ? (floor((float)$g['score']) == (float)$g['score'] ? number_format((float)$g['score'], 0) : number_format((float)$g['score'], 1)) : '-' }}
+                                    </span>
+                                </div>
+                            @endforeach
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-2 border-t border-gray-100 text-xs text-gray-600">
+                            <div>
+                                <strong class="text-gray-800">Ekstrakurikuler:</strong>
+                                @if($ekskuls->isNotEmpty())
+                                    @foreach($ekskuls as $ek)
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded bg-slate-100 text-slate-800 text-[11px] font-semibold ml-1">
+                                            {{ $ek['name'] }}: {{ $ek['code'] }} ({{ $ek['predicate'] }})
+                                        </span>
+                                    @endforeach
+                                @else
+                                    <span class="text-gray-400">Tidak ada catatan ekskul</span>
+                                @endif
+                            </div>
+                            <div class="text-[11px] text-gray-400">
+                                Sumber: {{ $batch->original_filename }}
+                                @if($batch->uploader)
+                                    &bull; Diunggah oleh {{ $batch->uploader->name }}
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            @empty
+                <div class="bg-white rounded-xl border border-gray-200/80 p-10 text-center text-xs text-gray-500">
+                    Belum ada data Leger Nilai e-Rapor yang terhubung untuk siswa ini. Data akan muncul otomatis setelah <strong>Waka Kurikulum</strong> mengunggah file Excel Leger e-Rapor kelas siswa ini.
+                </div>
+            @endforelse
         </section>
     </div>
 </x-app-layout>

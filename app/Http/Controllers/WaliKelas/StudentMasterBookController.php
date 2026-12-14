@@ -186,6 +186,7 @@ class StudentMasterBookController extends Controller
             'pelanggarans.peraturan',
             'pembinaanRutins',
             'transcriptDiplomaNumber',
+            'eraporLegerEntries.batch.uploader',
             'rombels.kelas',
             'rombels.tahunPelajaran',
         ]);
@@ -211,13 +212,23 @@ class StudentMasterBookController extends Controller
         $isGlobal = $this->hasGlobalAccess();
         $routePrefix = $this->resolveRoutePrefix($isGlobal);
 
+        $legerEntries = ($student->eraporLegerEntries ?? collect())
+            ->filter(fn ($entry) => $entry->batch !== null)
+            ->sortBy(fn ($entry) => sprintf(
+                '%s-%d',
+                $entry->batch->school_year,
+                strtolower((string) $entry->batch->semester) === 'genap' ? 2 : 1
+            ))
+            ->values();
+
         return view('pages.wali-kelas.buku-induk.edit', compact(
             'student',
             'book',
             'rombel',
             'academicYears',
             'isGlobal',
-            'routePrefix'
+            'routePrefix',
+            'legerEntries'
         ));
     }
 

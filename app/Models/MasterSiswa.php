@@ -193,6 +193,11 @@ class MasterSiswa extends Model
         return $this->hasOne(StudentMasterBook::class, 'master_siswa_id');
     }
 
+    public function eraporLegerEntries()
+    {
+        return $this->hasMany(EraporLegerEntry::class, 'master_siswa_id');
+    }
+
     // Point Calculation Methods
     public function getTotalViolationPoints()
     {

@@ -25,6 +25,7 @@ class StudentMasterBookPdfService
             'transcriptDiplomaNumber',
             'masterBook.periods.rombel.kelas',
             'masterBook.attachments',
+            'eraporLegerEntries.batch.uploader',
             'rombels.kelas',
             'rombels.tahunPelajaran',
             'rombels.waliKelas',
@@ -138,10 +139,20 @@ class StudentMasterBookPdfService
             })
             ->values();
 
+        $legerEntries = ($student->eraporLegerEntries ?? collect())
+            ->filter(fn ($entry) => $entry->batch !== null)
+            ->sortBy(fn ($entry) => sprintf(
+                '%s-%d',
+                $entry->batch->school_year,
+                strtolower((string) $entry->batch->semester) === 'genap' ? 2 : 1
+            ))
+            ->values();
+
         return [
             'student' => $student,
             'book' => $student->masterBook,
             'rombel' => $rombel,
+            'legerEntries' => $legerEntries,
             'schoolName' => $schoolName,
             'schoolAddress' => $appSetting?->address ?: 'Jl. Raya Gadingrejo, Kab. Pringsewu, Provinsi Lampung',
             'schoolPhone' => $appSetting?->phone,

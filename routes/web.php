@@ -47,6 +47,7 @@ use App\Http\Controllers\Kurikulum\AnalisaKurikulumController;
 use App\Http\Controllers\Kurikulum\CbtHasilUjianController as KurikulumCbtHasilUjianController;
 use App\Http\Controllers\Kurikulum\DashboardController as KurikulumDashboardController;
 use App\Http\Controllers\Kurikulum\DistribusiMapelController;
+use App\Http\Controllers\Kurikulum\EraporLegerController;
 use App\Http\Controllers\Kurikulum\JadwalPelajaranController;
 use App\Http\Controllers\Kurikulum\JamPelajaranController;
 use App\Http\Controllers\Kurikulum\MasterGuruController;
@@ -926,6 +927,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/api/siswa/search', [PenangananTerlambatController::class, 'search'])
         ->middleware(['auth']) // Pastikan hanya user login yang bisa akses
         ->name('api.siswa.search');
+
+    // Unggah & Manajemen Leger Nilai e-Rapor untuk Buku Induk (Waka Kurikulum & Super Admin)
+    Route::middleware(['role:Kurikulum|Super Admin'])
+        ->prefix('kurikulum/leger-buku-induk')
+        ->name('kurikulum.leger-buku-induk.')
+        ->group(function () {
+            Route::get('/', [EraporLegerController::class, 'index'])->name('index');
+            Route::post('/import', [EraporLegerController::class, 'import'])->name('import');
+            Route::get('/{batch}', [EraporLegerController::class, 'show'])->name('show');
+            Route::post('/{batch}/relink', [EraporLegerController::class, 'relink'])->name('relink');
+            Route::post('/{batch}/entries/{entry}/link', [EraporLegerController::class, 'linkEntry'])->name('entries.link');
+            Route::delete('/{batch}', [EraporLegerController::class, 'destroy'])->name('destroy');
+        });
 
     // Grup Route untuk Kurikulum
     Route::middleware(['role:Kurikulum', 'permission:view kurikulum dashboard'])->prefix('kurikulum')->name('kurikulum.')->group(function () {
