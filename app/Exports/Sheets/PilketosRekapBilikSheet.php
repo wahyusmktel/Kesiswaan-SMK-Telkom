@@ -33,7 +33,7 @@ class PilketosRekapBilikSheet implements FromArray, WithTitle, ShouldAutoSize, W
         $rows = [
             ['AUDIT PEROLEHAN SUARA PER BILIK / JALUR VOTING'],
             ['Periode: ' . ($this->periode?->nama_periode ?? '-') . ' | Diunduh: ' . now()->format('d/m/Y H:i') . ' WIB'],
-            [],
+            [''],
             ['No', 'Nama / ID Bilik Suara', 'Jumlah Suara Masuk', 'Persentase (%)', 'Suara Pertama', 'Suara Terakhir'],
         ];
 

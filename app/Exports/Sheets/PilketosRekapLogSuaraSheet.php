@@ -31,7 +31,7 @@ class PilketosRekapLogSuaraSheet implements FromArray, WithTitle, ShouldAutoSize
         $rows = [
             ['LOG AUDIT SUARA MASUK (ANONIM / RAHASIA)'],
             ['Periode: ' . ($this->periode?->nama_periode ?? '-') . ' | Tanpa identitas pemilih sesuai asas LUBER JURDIL'],
-            [],
+            [''],
             ['No', 'Waktu Memilih (WIB)', 'Bilik / Jalur', 'No. Urut', 'Pasangan Calon Dipilih'],
         ];
 

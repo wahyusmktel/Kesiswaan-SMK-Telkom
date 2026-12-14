@@ -62,7 +62,7 @@ class PilketosRekapRingkasanSheet implements FromArray, WithTitle, ShouldAutoSiz
                 . ' | Status: ' . strtoupper(str_replace('_', ' ', (string) ($this->periode?->status ?? '-')))
                 . ' | Diunduh: ' . now()->format('d/m/Y H:i') . ' WIB',
             ],
-            [],
+            [''],
             ['RINGKASAN PARTISIPASI PEMILIH', '', '', '', '', '', '', ''],
             ['Indikator', 'Nilai', 'Keterangan', '', '', '', '', ''],
             ['Total DPT Terdaftar', $totalDpt, 'Seluruh pemilih sah yang terdaftar dalam sistem', '', '', '', '', ''],
@@ -72,7 +72,7 @@ class PilketosRekapRingkasanSheet implements FromArray, WithTitle, ShouldAutoSiz
             ['Tingkat Partisipasi (Turnout)', $turnout . '%', 'Persentase kehadiran pemilih terhadap total DPT', '', '', '', '', ''],
             ['Suara via Bilik Fisik', $fisikVotes, 'Pemilihan langsung melalui perangkat bilik di sekolah', '', '', '', '', ''],
             ['Suara via Bilik Online', $onlineVotes, 'Pemilihan mandiri melalui jalur Bilik Online', '', '', '', '', ''],
-            [],
+            [''],
             ['PEROLEHAN SUARA PASANGAN CALON', '', '', '', '', '', '', ''],
             ['No. Urut', 'Nama Calon Ketua', 'Kelas Ketua', 'Nama Calon Wakil', 'Kelas Wakil', 'Jumlah Suara', 'Persentase (%)', 'Keterangan'],
         ];

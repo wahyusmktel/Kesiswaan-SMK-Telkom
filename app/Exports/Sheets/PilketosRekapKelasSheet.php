@@ -31,7 +31,7 @@ class PilketosRekapKelasSheet implements FromArray, WithTitle, ShouldAutoSize, W
         $rows = [
             ['REKAPITULASI PARTISIPASI PEMILIH PER KELAS / UNIT'],
             ['Periode: ' . ($this->periode?->nama_periode ?? '-') . ' | Diunduh: ' . now()->format('d/m/Y H:i') . ' WIB'],
-            [],
+            [''],
             ['No', 'Kelas / Unit', 'Total DPT', 'Sudah Memilih', 'Belum Memilih', 'Partisipasi (%)', 'Bilik Fisik', 'Bilik Online'],
         ];
 
