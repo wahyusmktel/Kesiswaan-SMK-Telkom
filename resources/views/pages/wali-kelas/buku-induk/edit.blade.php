@@ -11,10 +11,23 @@
     </x-slot>
 
     @php
+        $routePrefix = $routePrefix ?? ($isGlobal ? 'buku-induk' : 'wali-kelas.buku-induk');
         $errorFields = $errors->keys();
-        $initialTab = collect($errorFields)->contains(fn ($field) => str_starts_with($field, 'grades') || str_starts_with($field, 'extracurriculars') || in_array($field, ['school_year', 'semester', 'sick_days', 'permitted_days', 'absent_days', 'conduct', 'development_notes'], true))
-            ? 'academic'
-            : (collect($errorFields)->contains(fn ($field) => str_starts_with($field, 'files') || in_array($field, ['category', 'title'], true)) ? 'attachments' : ($errors->any() ? 'history' : 'identity'));
+        $identityErrorFields = [
+            'nama_lengkap', 'nipd', 'nisn', 'nik', 'no_kk', 'no_registrasi_akta_lahir',
+            'tempat_lahir', 'tanggal_lahir', 'jenis_kelamin', 'agama', 'anak_ke_berapa', 'jumlah_saudara_kandung',
+            'alamat', 'rt', 'rw', 'dusun', 'kelurahan', 'kecamatan', 'kode_pos',
+            'jenis_tinggal', 'alat_transportasi', 'jarak_rumah_ke_sekolah', 'telepon', 'hp', 'email',
+            'tinggi_badan', 'berat_badan', 'lingkar_kepala', 'penerima_kip', 'nomor_kip', 'penerima_kps', 'layak_pip',
+            'nama_ayah', 'nik_ayah', 'tahun_lahir_ayah', 'jenjang_pendidikan_ayah', 'pekerjaan_ayah', 'penghasilan_ayah',
+            'nama_ibu', 'nik_ibu', 'tahun_lahir_ibu', 'jenjang_pendidikan_ibu', 'pekerjaan_ibu', 'penghasilan_ibu',
+            'nama_wali', 'nik_wali', 'tahun_lahir_wali', 'jenjang_pendidikan_wali', 'pekerjaan_wali', 'penghasilan_wali',
+        ];
+        $initialTab = collect($errorFields)->contains(fn ($field) => in_array($field, $identityErrorFields, true))
+            ? 'identity'
+            : (collect($errorFields)->contains(fn ($field) => str_starts_with($field, 'grades') || str_starts_with($field, 'extracurriculars') || in_array($field, ['school_year', 'semester', 'sick_days', 'permitted_days', 'absent_days', 'conduct', 'development_notes'], true))
+                ? 'academic'
+                : (collect($errorFields)->contains(fn ($field) => str_starts_with($field, 'files') || in_array($field, ['category', 'title'], true)) ? 'attachments' : ($errors->any() ? 'history' : 'identity')));
 
         $initialScholarships = data_get($book->additional_data, 'scholarships', []);
         if (empty($initialScholarships)) {
@@ -44,7 +57,7 @@
         {{-- Action Toolbar --}}
         <div class="bg-white rounded-xl border border-gray-200/80 px-4 py-3 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
             <div class="flex flex-wrap items-center gap-2">
-                <a href="{{ route('buku-induk.index', $rombel ? ['rombel_id' => $rombel->id] : []) }}"
+                <a href="{{ route($routePrefix . '.index', $rombel ? ['rombel_id' => $rombel->id] : []) }}"
                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 text-xs font-semibold transition-colors">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m15 19-7-7 7-7"/></svg>
                     <span>Kembali</span>
@@ -66,7 +79,7 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-                <form method="POST" action="{{ route('buku-induk.sync-sisfo', $student) }}">
+                <form method="POST" action="{{ route($routePrefix . '.sync-sisfo', $student) }}">
                     @csrf
                     <button type="submit"
                             class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold transition-colors"
@@ -76,13 +89,13 @@
                     </button>
                 </form>
 
-                <a href="{{ route('buku-induk.print-student', $student) }}" target="_blank"
+                <a href="{{ route($routePrefix . '.print-student', $student) }}" target="_blank"
                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-sm transition-colors">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2m-12-5h12v9H6v-9z"/></svg>
                     <span>Pratinjau &amp; Cetak PDF A4</span>
                 </a>
 
-                <a href="{{ route('buku-induk.print-student', ['student' => $student->id, 'download' => 1]) }}"
+                <a href="{{ route($routePrefix . '.print-student', ['student' => $student->id, 'download' => 1]) }}"
                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-sm transition-colors">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
                     <span>Download PDF A4</span>
@@ -107,63 +120,165 @@
             </nav>
         </div>
 
-        {{-- TAB 1: IDENTITAS & KELUARGA --}}
-        <section x-show="tab === 'identity'" x-cloak class="space-y-5">
-            <div class="grid gap-5 xl:grid-cols-2">
-                <div class="bg-white rounded-xl border border-gray-200/80 p-6 shadow-sm">
-                    <h3 class="text-sm font-black text-gray-900 uppercase tracking-wider border-b border-gray-100 pb-3 mb-4">Identitas Diri Peserta Didik</h3>
-                    <dl class="grid grid-cols-1 gap-x-6 gap-y-3.5 sm:grid-cols-2 text-xs">
-                        @foreach([
-                            'Nama Lengkap' => $student->nama_lengkap,
-                            'NIS / NIPD' => $student->nis . ' / ' . ($student->dapodik?->nipd ?: '-'),
-                            'NISN' => $student->dapodik?->nisn,
-                            'NIK' => $student->dapodik?->nik,
-                            'Nomor Kartu Keluarga' => $student->dapodik?->no_kk,
-                            'No. Akta Kelahiran' => $student->dapodik?->no_registrasi_akta_lahir,
-                            'Tempat, Tanggal Lahir' => trim(($student->tempat_lahir ?: $student->dapodik?->tempat_lahir ?: '-') . ', ' . (($student->tanggal_lahir ?: $student->dapodik?->tanggal_lahir)?->locale('id')->translatedFormat('d F Y') ?: '-')),
-                            'Jenis Kelamin' => ($student->jenis_kelamin === 'L' ? 'Laki-laki' : 'Perempuan'),
-                            'Agama' => $student->dapodik?->agama,
-                            'Anak ke / Jml Saudara' => ($student->dapodik?->anak_ke_berapa ?: '-') . ' / ' . ($student->dapodik?->jumlah_saudara_kandung ?? '-'),
-                            'Alamat Lengkap' => implode(', ', array_filter([$student->dapodik?->alamat ?: $student->alamat, $student->dapodik?->kelurahan, $student->dapodik?->kecamatan])),
-                            'Jenis Tinggal & Transpor' => ($student->dapodik?->jenis_tinggal ?: '-') . ' • ' . ($student->dapodik?->alat_transportasi ?: '-'),
-                            'Telepon / HP' => $student->dapodik?->hp ?: $student->dapodik?->telepon,
-                            'Email' => $student->dapodik?->email,
-                            'Tinggi / Berat / Lingkar' => ($student->dapodik?->tinggi_badan ?: '-') . ' cm / ' . ($student->dapodik?->berat_badan ?: '-') . ' kg / ' . ($student->dapodik?->lingkar_kepala ?: '-') . ' cm',
-                            'KIP / KPS / PIP' => 'KIP: ' . ($student->dapodik?->penerima_kip ?: '-') . ' • KPS: ' . ($student->dapodik?->penerima_kps ?: '-') . ' • PIP: ' . ($student->dapodik?->layak_pip ?: '-'),
-                        ] as $label => $value)
-                            <div>
-                                <dt class="text-[10px] font-bold uppercase tracking-wider text-gray-400">{{ $label }}</dt>
-                                <dd class="mt-0.5 font-semibold text-gray-800">{{ filled($value) ? $value : '-' }}</dd>
-                            </div>
-                        @endforeach
-                    </dl>
-                </div>
+        {{-- TAB 1: IDENTITAS & KELUARGA (EDITABLE LANGSUNG KE MASTER SISWA & DAPODIK) --}}
+        <form method="POST" action="{{ route($routePrefix . '.update-identity', $student) }}" x-show="tab === 'identity'" x-cloak class="space-y-5">
+            @csrf
+            @method('PUT')
 
-                <div class="bg-white rounded-xl border border-gray-200/80 p-6 shadow-sm space-y-4">
-                    <h3 class="text-sm font-black text-gray-900 uppercase tracking-wider border-b border-gray-100 pb-3">Data Orang Tua Kandung &amp; Wali</h3>
-                    @foreach([
-                        'Ayah Kandung' => [$student->dapodik?->nama_ayah, $student->dapodik?->nik_ayah, $student->dapodik?->tahun_lahir_ayah, $student->dapodik?->jenjang_pendidikan_ayah, $student->dapodik?->pekerjaan_ayah, $student->dapodik?->penghasilan_ayah],
-                        'Ibu Kandung' => [$student->dapodik?->nama_ibu, $student->dapodik?->nik_ibu, $student->dapodik?->tahun_lahir_ibu, $student->dapodik?->jenjang_pendidikan_ibu, $student->dapodik?->pekerjaan_ibu, $student->dapodik?->penghasilan_ibu],
-                        'Wali Siswa' => [$student->dapodik?->nama_wali, $student->dapodik?->nik_wali, $student->dapodik?->tahun_lahir_wali, $student->dapodik?->jenjang_pendidikan_wali, $student->dapodik?->pekerjaan_wali, $student->dapodik?->penghasilan_wali],
-                    ] as $relation => $values)
-                        <div class="rounded-lg border border-gray-200 bg-gray-50/60 p-3.5 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
-                            <div><span class="text-[10px] font-bold uppercase text-rose-600 block">{{ $relation }}</span><strong class="text-gray-900">{{ $values[0] ?: '-' }}</strong></div>
-                            <div><span class="text-[10px] font-bold uppercase text-gray-400 block">NIK / Thn Lahir</span><span class="text-gray-700">{{ ($values[1] ?: '-') . ' (' . ($values[2] ?: '-') . ')' }}</span></div>
-                            <div><span class="text-[10px] font-bold uppercase text-gray-400 block">Pendidikan</span><span class="text-gray-700">{{ $values[3] ?: '-' }}</span></div>
-                            <div><span class="text-[10px] font-bold uppercase text-gray-400 block">Pekerjaan</span><span class="text-gray-700">{{ $values[4] ?: '-' }}</span></div>
-                            <div class="sm:col-span-2"><span class="text-[10px] font-bold uppercase text-gray-400 block">Penghasilan</span><span class="text-gray-700">{{ $values[5] ?: '-' }}</span></div>
-                        </div>
-                    @endforeach
+            <div class="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs text-blue-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <span>Silakan lengkapi data identitas, alamat, fisik, KIP/PIP, serta data orang tua/wali di bawah ini. Perubahan otomatis tersimpan ke <strong>Master Siswa &amp; Dapodik</strong> serta tampil di PDF Buku Induk.</span>
+                <span class="font-mono font-bold text-blue-900 shrink-0">NIS: {{ $student->nis }}</span>
+            </div>
+
+            {{-- A. Identitas Pokok Peserta Didik --}}
+            <div class="bg-white rounded-xl border border-gray-200/80 p-6 shadow-sm space-y-4">
+                <h3 class="text-sm font-black text-gray-900 uppercase tracking-wider border-b border-gray-100 pb-3">A. Identitas Diri Peserta Didik</h3>
+                @php
+                    $jkCurrent = strtoupper((string) ($student->jenis_kelamin ?: $student->dapodik?->jenis_kelamin ?: 'L'));
+                    $jkCurrent = str_starts_with($jkCurrent, 'P') ? 'P' : 'L';
+                    $tglLahirCurrent = ($student->tanggal_lahir ?: $student->dapodik?->tanggal_lahir)?->format('Y-m-d');
+                @endphp
+                <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                    <div class="md:col-span-2">
+                        <x-buku-induk.input name="nama_lengkap" label="Nama Lengkap Peserta Didik" :value="$student->nama_lengkap" required />
+                    </div>
+                    <x-buku-induk.input name="nipd" label="NIPD (Kosong = Sama dengan NIS)" :value="$student->dapodik?->nipd ?: $student->nis" />
+                    <x-buku-induk.input name="nisn" label="NISN (10 Digit)" :value="$student->dapodik?->nisn" placeholder="Contoh: 3098377360" />
+
+                    <x-buku-induk.input name="nik" label="NIK Peserta Didik (16 Digit)" :value="$student->dapodik?->nik" placeholder="16 digit NIK KTP/KIA" />
+                    <x-buku-induk.input name="no_kk" label="Nomor Kartu Keluarga (No. KK)" :value="$student->dapodik?->no_kk" placeholder="16 digit Nomor KK" />
+                    <div class="md:col-span-2">
+                        <x-buku-induk.input name="no_registrasi_akta_lahir" label="No. Registrasi Akta Kelahiran" :value="$student->dapodik?->no_registrasi_akta_lahir" />
+                    </div>
+
+                    <x-buku-induk.input name="tempat_lahir" label="Tempat Lahir" :value="$student->tempat_lahir ?: $student->dapodik?->tempat_lahir" />
+                    <x-buku-induk.input name="tanggal_lahir" label="Tanggal Lahir" type="date" :value="$tglLahirCurrent" />
+                    <label>
+                        <span class="mb-1 block text-sm font-bold text-gray-700">Jenis Kelamin</span>
+                        <select name="jenis_kelamin" required class="w-full rounded-lg border-gray-300 text-sm focus:border-rose-500 focus:ring-rose-500">
+                            <option value="L" @selected(old('jenis_kelamin', $jkCurrent) === 'L')>Laki-laki (L)</option>
+                            <option value="P" @selected(old('jenis_kelamin', $jkCurrent) === 'P')>Perempuan (P)</option>
+                        </select>
+                    </label>
+                    <label>
+                        <span class="mb-1 block text-sm font-bold text-gray-700">Agama</span>
+                        <select name="agama" class="w-full rounded-lg border-gray-300 text-sm focus:border-rose-500 focus:ring-rose-500">
+                            @php $agamaCurrent = old('agama', $student->dapodik?->agama ?: 'Islam'); @endphp
+                            @foreach(['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Konghucu', 'Lainnya'] as $agm)
+                                <option value="{{ $agm }}" @selected($agamaCurrent === $agm)>{{ $agm }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+
+                    <x-buku-induk.input name="anak_ke_berapa" label="Anak ke-" type="number" min="1" :value="$student->dapodik?->anak_ke_berapa" />
+                    <x-buku-induk.input name="jumlah_saudara_kandung" label="Jumlah Saudara Kandung" type="number" min="0" :value="$student->dapodik?->jumlah_saudara_kandung" />
                 </div>
             </div>
 
-            <div class="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs text-blue-800">
-                Data identitas utama di atas tersinkron otomatis dari <strong>Master Siswa &amp; Dapodik</strong> sehingga selalu akurat satu sumber. Data pelengkap Buku Induk, PKL, BK, akademik, dan pas foto dikelola pada tab 2–5.
+            {{-- B. Tempat Tinggal, Kontak, Jasmani & Bantuan --}}
+            <div class="bg-white rounded-xl border border-gray-200/80 p-6 shadow-sm space-y-4">
+                <h3 class="text-sm font-black text-gray-900 uppercase tracking-wider border-b border-gray-100 pb-3">B. Tempat Tinggal, Kontak, Jasmani &amp; Program Bantuan</h3>
+                <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                    <div class="md:col-span-2">
+                        <x-buku-induk.input name="alamat" label="Alamat Tempat Tinggal (Jalan / Gang / Nomor)" :value="$student->dapodik?->alamat ?: $student->alamat" />
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <x-buku-induk.input name="rt" label="RT" :value="$student->dapodik?->rt" placeholder="001" />
+                        <x-buku-induk.input name="rw" label="RW" :value="$student->dapodik?->rw" placeholder="002" />
+                    </div>
+                    <x-buku-induk.input name="dusun" label="Dusun / Lingkungan" :value="$student->dapodik?->dusun" />
+
+                    <x-buku-induk.input name="kelurahan" label="Desa / Kelurahan" :value="$student->dapodik?->kelurahan" />
+                    <x-buku-induk.input name="kecamatan" label="Kecamatan" :value="$student->dapodik?->kecamatan" />
+                    <x-buku-induk.input name="kode_pos" label="Kode Pos" :value="$student->dapodik?->kode_pos" />
+                    <x-buku-induk.input name="jenis_tinggal" label="Status / Jenis Tempat Tinggal" :value="$student->dapodik?->jenis_tinggal" placeholder="Bersama orang tua / Kost / Wali" />
+
+                    <x-buku-induk.input name="alat_transportasi" label="Alat Transportasi ke Sekolah" :value="$student->dapodik?->alat_transportasi" placeholder="Sepeda motor / Jalan kaki / Antar jemput" />
+                    <x-buku-induk.input name="jarak_rumah_ke_sekolah" label="Jarak ke Sekolah (km)" type="number" step="0.01" min="0" :value="$student->dapodik?->jarak_rumah_ke_sekolah" />
+                    <x-buku-induk.input name="hp" label="No. HP / WhatsApp Siswa" :value="$student->dapodik?->hp ?: $student->dapodik?->telepon" />
+                    <x-buku-induk.input name="email" label="Alamat Email Siswa" type="email" :value="$student->dapodik?->email" />
+
+                    <x-buku-induk.input name="tinggi_badan" label="Tinggi Badan (cm)" type="number" min="0" :value="$student->dapodik?->tinggi_badan" />
+                    <x-buku-induk.input name="berat_badan" label="Berat Badan (kg)" type="number" min="0" :value="$student->dapodik?->berat_badan" />
+                    <x-buku-induk.input name="lingkar_kepala" label="Lingkar Kepala (cm)" type="number" min="0" :value="$student->dapodik?->lingkar_kepala" />
+                    <x-buku-induk.input name="telepon" label="Telepon Rumah (Opsional)" :value="$student->dapodik?->telepon" />
+
+                    <label>
+                        <span class="mb-1 block text-sm font-bold text-gray-700">Penerima KIP</span>
+                        @php $kipVal = old('penerima_kip', $student->dapodik?->penerima_kip ?: 'Tidak'); @endphp
+                        <select name="penerima_kip" class="w-full rounded-lg border-gray-300 text-sm focus:border-rose-500 focus:ring-rose-500">
+                            <option value="Tidak" @selected($kipVal !== 'Ya')>Tidak</option>
+                            <option value="Ya" @selected($kipVal === 'Ya')>Ya</option>
+                        </select>
+                    </label>
+                    <x-buku-induk.input name="nomor_kip" label="Nomor KIP (Jika Ya)" :value="$student->dapodik?->nomor_kip" />
+                    <label>
+                        <span class="mb-1 block text-sm font-bold text-gray-700">Penerima KPS / PKH</span>
+                        @php $kpsVal = old('penerima_kps', $student->dapodik?->penerima_kps ?: 'Tidak'); @endphp
+                        <select name="penerima_kps" class="w-full rounded-lg border-gray-300 text-sm focus:border-rose-500 focus:ring-rose-500">
+                            <option value="Tidak" @selected($kpsVal !== 'Ya')>Tidak</option>
+                            <option value="Ya" @selected($kpsVal === 'Ya')>Ya</option>
+                        </select>
+                    </label>
+                    <label>
+                        <span class="mb-1 block text-sm font-bold text-gray-700">Layak PIP</span>
+                        @php $pipVal = old('layak_pip', $student->dapodik?->layak_pip ?: 'Tidak'); @endphp
+                        <select name="layak_pip" class="w-full rounded-lg border-gray-300 text-sm focus:border-rose-500 focus:ring-rose-500">
+                            <option value="Tidak" @selected($pipVal !== 'Ya')>Tidak</option>
+                            <option value="Ya" @selected($pipVal === 'Ya')>Ya</option>
+                        </select>
+                    </label>
+                </div>
             </div>
-        </section>
+
+            {{-- C. Data Orang Tua Kandung & Wali --}}
+            <div class="bg-white rounded-xl border border-gray-200/80 p-6 shadow-sm space-y-4">
+                <h3 class="text-sm font-black text-gray-900 uppercase tracking-wider border-b border-gray-100 pb-3">C. Data Orang Tua Kandung &amp; Wali Peserta Didik</h3>
+                <div class="grid gap-5 lg:grid-cols-3">
+                    {{-- Ayah Kandung --}}
+                    <div class="rounded-lg border border-gray-200 bg-gray-50/50 p-4 space-y-3">
+                        <div class="text-xs font-black uppercase tracking-wider text-rose-700 border-b border-gray-200 pb-2">1. Ayah Kandung</div>
+                        <x-buku-induk.input name="nama_ayah" label="Nama Lengkap Ayah" :value="$student->dapodik?->nama_ayah" />
+                        <x-buku-induk.input name="nik_ayah" label="NIK Ayah" :value="$student->dapodik?->nik_ayah" />
+                        <x-buku-induk.input name="tahun_lahir_ayah" label="Tahun Lahir Ayah" :value="$student->dapodik?->tahun_lahir_ayah" placeholder="Contoh: 1979" />
+                        <x-buku-induk.input name="jenjang_pendidikan_ayah" label="Pendidikan Terakhir" :value="$student->dapodik?->jenjang_pendidikan_ayah" placeholder="SMA / D3 / S1 / S2" />
+                        <x-buku-induk.input name="pekerjaan_ayah" label="Pekerjaan Utama" :value="$student->dapodik?->pekerjaan_ayah" placeholder="Wiraswasta / PNS / Petani / Karyawan" />
+                        <x-buku-induk.input name="penghasilan_ayah" label="Penghasilan Bulanan" :value="$student->dapodik?->penghasilan_ayah" placeholder="Contoh: Rp. 2.000.000 - Rp. 4.999.999" />
+                    </div>
+
+                    {{-- Ibu Kandung --}}
+                    <div class="rounded-lg border border-gray-200 bg-gray-50/50 p-4 space-y-3">
+                        <div class="text-xs font-black uppercase tracking-wider text-rose-700 border-b border-gray-200 pb-2">2. Ibu Kandung</div>
+                        <x-buku-induk.input name="nama_ibu" label="Nama Lengkap Ibu" :value="$student->dapodik?->nama_ibu" />
+                        <x-buku-induk.input name="nik_ibu" label="NIK Ibu" :value="$student->dapodik?->nik_ibu" />
+                        <x-buku-induk.input name="tahun_lahir_ibu" label="Tahun Lahir Ibu" :value="$student->dapodik?->tahun_lahir_ibu" placeholder="Contoh: 1982" />
+                        <x-buku-induk.input name="jenjang_pendidikan_ibu" label="Pendidikan Terakhir" :value="$student->dapodik?->jenjang_pendidikan_ibu" placeholder="SMA / D3 / S1 / S2" />
+                        <x-buku-induk.input name="pekerjaan_ibu" label="Pekerjaan Utama" :value="$student->dapodik?->pekerjaan_ibu" placeholder="Ibu Rumah Tangga / Wiraswasta / PNS" />
+                        <x-buku-induk.input name="penghasilan_ibu" label="Penghasilan Bulanan" :value="$student->dapodik?->penghasilan_ibu" placeholder="Contoh: Tidak Berpenghasilan" />
+                    </div>
+
+                    {{-- Wali Siswa --}}
+                    <div class="rounded-lg border border-gray-200 bg-gray-50/50 p-4 space-y-3">
+                        <div class="text-xs font-black uppercase tracking-wider text-slate-700 border-b border-gray-200 pb-2">3. Wali Peserta Didik (Opsional)</div>
+                        <x-buku-induk.input name="nama_wali" label="Nama Lengkap Wali" :value="$student->dapodik?->nama_wali" />
+                        <x-buku-induk.input name="nik_wali" label="NIK Wali" :value="$student->dapodik?->nik_wali" />
+                        <x-buku-induk.input name="tahun_lahir_wali" label="Tahun Lahir Wali" :value="$student->dapodik?->tahun_lahir_wali" />
+                        <x-buku-induk.input name="jenjang_pendidikan_wali" label="Pendidikan Terakhir" :value="$student->dapodik?->jenjang_pendidikan_wali" />
+                        <x-buku-induk.input name="pekerjaan_wali" label="Pekerjaan Utama" :value="$student->dapodik?->pekerjaan_wali" />
+                        <x-buku-induk.input name="penghasilan_wali" label="Penghasilan Bulanan" :value="$student->dapodik?->penghasilan_wali" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl border border-gray-200/80 px-5 py-4 shadow-sm flex items-center justify-end">
+                <button type="submit" class="px-5 py-2.5 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition-colors">
+                    Simpan Identitas &amp; Data Keluarga
+                </button>
+            </div>
+        </form>
 
         {{-- FORM UTAMA BUKU INDUK (MENCAKUP TAB 2 & TAB 3 AGAR SEKALI SIMPAN AMAN) --}}
-        <form method="POST" action="{{ route('buku-induk.update', $student) }}"
+        <form method="POST" action="{{ route($routePrefix . '.update', $student) }}"
               x-show="tab === 'history' || tab === 'smk_ending'" x-cloak
               x-data='{ scholarships: @json($initialScholarships) }'
               class="space-y-5">
@@ -331,8 +446,8 @@
                         <span class="text-xs font-semibold text-gray-500">{{ $gList->count() }} mapel &bull; Rata-rata: {{ $avg }}</span>
                     </summary>
                     <div class="border-t border-gray-100 p-5">
-                        @include('pages.wali-kelas.buku-induk.partials.period-form', ['period' => $period])
-                        <form method="POST" action="{{ route('buku-induk.periods.destroy', [$student, $period]) }}" class="mt-3 text-right" onsubmit="return confirm('Hapus riwayat semester ini?')">
+                        @include('pages.wali-kelas.buku-induk.partials.period-form', ['period' => $period, 'routePrefix' => $routePrefix])
+                        <form method="POST" action="{{ route($routePrefix . '.periods.destroy', [$student, $period]) }}" class="mt-3 text-right" onsubmit="return confirm('Hapus riwayat semester ini?')">
                             @csrf @method('DELETE')
                             <button class="text-xs font-bold text-rose-600 hover:text-rose-800">Hapus Riwayat Semester Ini</button>
                         </form>
@@ -343,7 +458,7 @@
             <details class="rounded-xl border-2 border-dashed border-gray-300 bg-white p-1" {{ $book->periods->isEmpty() ? 'open' : '' }}>
                 <summary class="cursor-pointer px-5 py-3.5 font-bold text-sm text-gray-800">+ Tambah Riwayat Semester Baru</summary>
                 <div class="border-t border-gray-100 p-5">
-                    @include('pages.wali-kelas.buku-induk.partials.period-form', ['period' => null])
+                    @include('pages.wali-kelas.buku-induk.partials.period-form', ['period' => null, 'routePrefix' => $routePrefix])
                 </div>
             </details>
         </section>
@@ -351,7 +466,7 @@
         {{-- TAB 5: LAMPIRAN & PAS FOTO --}}
         <section x-show="tab === 'attachments'" x-cloak>
             <div class="grid gap-6 xl:grid-cols-[minmax(300px,400px)_1fr]">
-                <form method="POST" action="{{ route('buku-induk.attachments.store', $student) }}" enctype="multipart/form-data"
+                <form method="POST" action="{{ route($routePrefix . '.attachments.store', $student) }}" enctype="multipart/form-data"
                       class="bg-white rounded-xl border border-gray-200/80 p-6 shadow-sm space-y-4">
                     @csrf
                     <div>
@@ -401,9 +516,9 @@
                                     </div>
                                     <p class="truncate text-[11px] text-gray-500">{{ $attachment->original_name }} &bull; {{ number_format($attachment->file_size / 1024, 0) }} KB</p>
                                 </div>
-                                <a href="{{ route('buku-induk.attachments.download', [$student, $attachment]) }}" title="Unduh Berkas"
+                                <a href="{{ route($routePrefix . '.attachments.download', [$student, $attachment]) }}" title="Unduh Berkas"
                                    class="px-2.5 py-1.5 rounded-md border border-gray-200 hover:bg-gray-50 text-xs font-semibold text-gray-700">Unduh</a>
-                                <form method="POST" action="{{ route('buku-induk.attachments.destroy', [$student, $attachment]) }}" onsubmit="return confirm('Hapus berkas lampiran ini?')">
+                                <form method="POST" action="{{ route($routePrefix . '.attachments.destroy', [$student, $attachment]) }}" onsubmit="return confirm('Hapus berkas lampiran ini?')">
                                     @csrf @method('DELETE')
                                     <button title="Hapus" class="px-2.5 py-1.5 rounded-md border border-rose-200 hover:bg-rose-50 text-xs font-semibold text-rose-600">Hapus</button>
                                 </form>

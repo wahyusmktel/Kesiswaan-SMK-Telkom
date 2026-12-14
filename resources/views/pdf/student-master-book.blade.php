@@ -19,54 +19,35 @@
         }
         h1, h2, h3, h4, p { margin: 0; }
 
-        /* Fixed Page Footer for Inner Pages */
-        .page-footer {
-            position: fixed;
-            bottom: -11mm;
-            left: 0;
-            right: 0;
-            height: 8mm;
-            border-top: 0.6pt solid #cbd5e1;
-            padding-top: 2mm;
-            font-size: 7.2pt;
-            color: #64748b;
-        }
-        .page-footer table { width: 100%; border-collapse: collapse; }
-        .page-footer td { border: 0; padding: 0; }
-        .page-num:after { content: counter(page); }
-
-        /* COVER PAGE */
+        /* COVER PAGE (DomPDF uses content-box: never combine width:100% with padding/border on divs) */
         .cover-outer {
-            width: 100%;
-            height: 256mm;
+            width: auto;
             border: 2.2pt solid #1e293b;
-            padding: 2.2mm;
-            position: relative;
+            padding: 2mm;
             background-color: #ffffff;
-            z-index: 10;
         }
         .cover-inner {
-            width: 100%;
-            height: 250mm;
+            width: auto;
+            height: 233mm;
             border: 0.9pt solid #991b1b;
-            padding: 14mm 12mm 10mm 12mm;
+            padding: 12mm 10mm 9mm 10mm;
             text-align: center;
             position: relative;
         }
         .cover-ministry {
-            font-size: 8.5pt;
+            font-size: 8.2pt;
             font-weight: bold;
-            letter-spacing: 1.4px;
+            letter-spacing: 1.3px;
             color: #475569;
             text-transform: uppercase;
         }
         .cover-logo-wrap {
-            margin: 8mm auto 6mm auto;
-            height: 28mm;
+            margin: 7mm auto 5mm auto;
+            height: 26mm;
         }
         .cover-logo-wrap img {
-            max-height: 28mm;
-            max-width: 65mm;
+            max-height: 26mm;
+            max-width: 62mm;
         }
         .cover-logo-fallback {
             width: 24mm;
@@ -82,32 +63,32 @@
             width: 56mm;
             height: 2pt;
             background-color: #991b1b;
-            margin: 3mm auto 5mm auto;
+            margin: 3mm auto 4.5mm auto;
         }
         .cover-title {
-            font-size: 20pt;
+            font-size: 19pt;
             font-weight: bold;
             color: #0f172a;
-            letter-spacing: 1px;
+            letter-spacing: 0.8px;
         }
         .cover-subtitle {
-            font-size: 11.5pt;
+            font-size: 11pt;
             font-weight: bold;
             color: #991b1b;
-            letter-spacing: 1.5px;
-            margin-top: 2mm;
+            letter-spacing: 1.3px;
+            margin-top: 1.8mm;
         }
         .cover-docno {
-            margin-top: 2.5mm;
+            margin-top: 2mm;
             font-size: 8.5pt;
             color: #475569;
         }
         .cover-card {
-            width: 88%;
-            margin: 11mm auto 0 auto;
+            width: auto;
+            margin: 8mm 3mm 0 3mm;
             border: 1pt solid #334155;
             background-color: #f8fafc;
-            padding: 6mm 7mm;
+            padding: 5mm 5.5mm;
             text-align: left;
         }
         .cover-card-header {
@@ -159,16 +140,17 @@
             vertical-align: top;
         }
         .cover-meta-label {
-            width: 38%;
+            width: 41%;
             color: #475569;
             font-weight: bold;
+            white-space: nowrap;
         }
         .cover-meta-sep {
-            width: 4%;
+            width: 3%;
             color: #64748b;
         }
         .cover-meta-val {
-            width: 58%;
+            width: 56%;
             color: #0f172a;
             font-weight: bold;
         }
@@ -325,17 +307,29 @@
         };
 
         $kelasNama = $rombel?->kelas?->nama_kelas ?? $dapodik?->rombel_saat_ini ?? '-';
-        $programKeahlian = data_get($additional, 'accepted_program') ?: '-';
+        $upperKelas = strtoupper((string) $kelasNama);
+        $inferredProg = match (true) {
+            str_contains($upperKelas, 'TJA') || str_contains($upperKelas, 'TEL') => 'Teknik Jaringan Akses Telekomunikasi',
+            str_contains($upperKelas, 'TKJ') || str_contains($upperKelas, 'TJKT') => 'Teknik Komputer dan Jaringan',
+            str_contains($upperKelas, 'RPL') || str_contains($upperKelas, 'PPLG') => 'Rekayasa Perangkat Lunak',
+            str_contains($upperKelas, 'ANI') => 'Animasi',
+            str_contains($upperKelas, 'DKV') || str_contains($upperKelas, 'MM') => 'Desain Komunikasi Visual',
+            default => null,
+        };
+        $programKeahlian = data_get($additional, 'accepted_program') ?: ($inferredProg ?: '-');
         $bidangKeahlian = data_get($additional, 'bidang_keahlian') ?: 'Teknologi Informasi';
         $noDokumen = data_get($additional, 'no_induk_dokumen') ?: ('BI-' . $student->nis);
 
-        // Bangun alamat lengkap standar Indonesia
+        // Bangun alamat lengkap standar Indonesia (hindari duplikasi prefix Kec. / Desa)
+        $cleanKec = $dapodik?->kecamatan ? preg_replace('/^(kec\.?|kecamatan)\s+/i', '', trim($dapodik->kecamatan)) : null;
+        $cleanKel = $dapodik?->kelurahan ? preg_replace('/^(desa|kel\.?|kelurahan)\s+/i', '', trim($dapodik->kelurahan)) : null;
+        $cleanDusun = $dapodik?->dusun ? preg_replace('/^(dusun)\s+/i', '', trim($dapodik->dusun)) : null;
         $alamatParts = array_filter([
             $dapodik?->alamat ?: $student->alamat,
             ($dapodik?->rt || $dapodik?->rw) ? ('RT ' . ($dapodik?->rt ?: '-') . ' / RW ' . ($dapodik?->rw ?: '-')) : null,
-            $dapodik?->dusun ? ('Dusun ' . $dapodik->dusun) : null,
-            $dapodik?->kelurahan ? ('Desa/Kel. ' . $dapodik->kelurahan) : null,
-            $dapodik?->kecamatan ? ('Kec. ' . $dapodik->kecamatan) : null,
+            $cleanDusun ? ('Dusun ' . $cleanDusun) : null,
+            $cleanKel ? ('Desa/Kel. ' . $cleanKel) : null,
+            $cleanKec ? ('Kec. ' . $cleanKec) : null,
             $dapodik?->kode_pos ? ('Kode Pos ' . $dapodik->kode_pos) : null,
         ]);
         $alamatLengkap = ! empty($alamatParts) ? implode(', ', $alamatParts) : '-';
@@ -374,16 +368,6 @@
             ->filter(fn ($r) => filled($r['year'] ?? null) || filled($r['source'] ?? null))
             ->values();
     @endphp
-
-    {{-- Footer tetap untuk halaman isi --}}
-    <div class="page-footer">
-        <table>
-            <tr>
-                <td>Buku Induk Peserta Didik &bull; {{ $schoolName }} ({{ $student->nis }} - {{ $student->nama_lengkap }})</td>
-                <td class="text-right">Halaman <span class="page-num"></span></td>
-            </tr>
-        </table>
-    </div>
 
     {{-- ================================================================= --}}
     {{-- HALAMAN 1: SAMPUL / COVER RESMI BUKU INDUK PESERTA DIDIK          --}}

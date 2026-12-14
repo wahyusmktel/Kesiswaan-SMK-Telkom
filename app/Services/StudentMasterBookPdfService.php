@@ -34,9 +34,45 @@ class StudentMasterBookPdfService
             $rombel = $student->rombels->sortByDesc('id')->first();
         }
 
-        $mainPdf = Pdf::loadView('pdf.student-master-book', $this->viewData($student, $rombel))
-            ->setPaper('a4', 'portrait')
-            ->output();
+        $viewData = $this->viewData($student, $rombel);
+        $pdf = Pdf::loadView('pdf.student-master-book', $viewData)
+            ->setPaper('a4', 'portrait');
+
+        $dompdf = $pdf->getDomPDF();
+        $dompdf->render();
+
+        $footerLeft = sprintf(
+            'Buku Induk Peserta Didik  |  %s (%s - %s)',
+            $viewData['schoolName'],
+            $student->nis,
+            $student->nama_lengkap
+        );
+
+        $dompdf->getCanvas()->page_script(function (int $pageNumber, int $pageCount, $canvas, $fontMetrics) use ($footerLeft) {
+            if ($pageNumber <= 1) {
+                return;
+            }
+
+            $width = $canvas->get_width();
+            $height = $canvas->get_height();
+            $leftX = 51.02;            // 18mm left margin (binding side)
+            $rightX = $width - 42.52;  // 15mm right margin
+            $lineY = $height - 32.0;
+
+            $lineColor = [0.796, 0.835, 0.882]; // #cbd5e1
+            $textColor = [0.392, 0.455, 0.545]; // #64748b
+            $font = $fontMetrics->getFont('Helvetica', 'normal');
+            $fontSize = 7.2;
+
+            $canvas->line($leftX, $lineY, $rightX, $lineY, $lineColor, 0.6);
+            $canvas->text($leftX, $lineY + 5.0, $footerLeft, $font, $fontSize, $textColor);
+
+            $rightText = "Halaman {$pageNumber} dari {$pageCount}";
+            $rightWidth = $fontMetrics->getTextWidth($rightText, $font, $fontSize);
+            $canvas->text($rightX - $rightWidth, $lineY + 5.0, $rightText, $font, $fontSize, $textColor);
+        });
+
+        $mainPdf = $dompdf->output();
 
         $pdfAttachments = $student->masterBook?->attachments
             ->filter(fn (StudentMasterBookAttachment $item) => $item->mime_type === 'application/pdf')

@@ -77,12 +77,16 @@
                     <div class="bg-gradient-to-br from-green-50 to-emerald-50 rounded-2xl p-5 border border-green-100">
                         <h4 class="font-bold text-green-900 mb-3 text-sm uppercase italic">Pintasan Cepat</h4>
                         <div class="space-y-2">
+                            <a href="{{ route('wali-kelas.buku-induk.index') }}"
+                                class="block w-full py-2.5 px-4 bg-white text-rose-700 text-sm font-bold rounded-md shadow-sm hover:bg-rose-600 hover:text-white transition-all text-center border border-rose-200">
+                                Lengkapi Buku Induk Kelas
+                            </a>
                             <a href="{{ route('wali-kelas.perizinan.index') }}"
-                                class="block w-full py-2.5 px-4 bg-white text-green-700 text-sm font-bold rounded-xl shadow-sm hover:bg-green-600 hover:text-white transition-all text-center border border-green-200">
+                                class="block w-full py-2.5 px-4 bg-white text-green-700 text-sm font-bold rounded-md shadow-sm hover:bg-green-600 hover:text-white transition-all text-center border border-green-200">
                                 Periksa Pengajuan Izin
                             </a>
                             <a href="{{ route('monitoring-keterlambatan.index') }}"
-                                class="block w-full py-2.5 px-4 bg-white text-emerald-700 text-sm font-bold rounded-xl shadow-sm hover:bg-emerald-600 hover:text-white transition-all text-center border border-emerald-200">
+                                class="block w-full py-2.5 px-4 bg-white text-emerald-700 text-sm font-bold rounded-md shadow-sm hover:bg-emerald-600 hover:text-white transition-all text-center border border-emerald-200">
                                 Monitoring Keterlambatan
                             </a>
                         </div>

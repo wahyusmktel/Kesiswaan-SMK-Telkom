@@ -479,8 +479,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('buku-induk.')
         ->group(function () {
             Route::get('/', [StudentMasterBookController::class, 'index'])->name('index');
+            Route::post('/kelas/{rombel}/sync-sisfo', [StudentMasterBookController::class, 'syncClassFromSisfo'])->name('sync-class');
             Route::get('/kelas/{rombel}/cetak', [StudentMasterBookController::class, 'printClass'])->name('print-class');
             Route::get('/{student}/edit', [StudentMasterBookController::class, 'edit'])->name('edit');
+            Route::put('/{student}/identitas', [StudentMasterBookController::class, 'updateIdentity'])->name('update-identity');
             Route::put('/{student}', [StudentMasterBookController::class, 'update'])->name('update');
             Route::post('/{student}/sync-sisfo', [StudentMasterBookController::class, 'syncFromSisfo'])->name('sync-sisfo');
             Route::post('/{student}/semester', [StudentMasterBookController::class, 'storePeriod'])->name('periods.store');
@@ -496,8 +498,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/dashboard', [WaliKelasDashboardController::class, 'index'])->name('dashboard.index');
         Route::prefix('buku-induk')->name('buku-induk.')->group(function () {
             Route::get('/', [StudentMasterBookController::class, 'index'])->name('index');
+            Route::post('/kelas/{rombel}/sync-sisfo', [StudentMasterBookController::class, 'syncClassFromSisfo'])->name('sync-class');
             Route::get('/kelas/{rombel}/cetak', [StudentMasterBookController::class, 'printClass'])->name('print-class');
             Route::get('/{student}/edit', [StudentMasterBookController::class, 'edit'])->name('edit');
+            Route::put('/{student}/identitas', [StudentMasterBookController::class, 'updateIdentity'])->name('update-identity');
             Route::put('/{student}', [StudentMasterBookController::class, 'update'])->name('update');
             Route::post('/{student}/sync-sisfo', [StudentMasterBookController::class, 'syncFromSisfo'])->name('sync-sisfo');
             Route::post('/{student}/semester', [StudentMasterBookController::class, 'storePeriod'])->name('periods.store');

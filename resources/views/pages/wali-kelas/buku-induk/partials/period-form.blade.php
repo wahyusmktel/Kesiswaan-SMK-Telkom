@@ -1,8 +1,9 @@
 @php
+    $routePrefix = $routePrefix ?? (($isGlobal ?? false) ? 'buku-induk' : 'wali-kelas.buku-induk');
     $initialGrades = !empty($period?->grades) ? $period->grades : [['subject' => '', 'score' => '']];
     $initialExtracurriculars = !empty($period?->extracurriculars) ? $period->extracurriculars : [];
 @endphp
-<form method="POST" action="{{ route('buku-induk.periods.store', $student) }}"
+<form method="POST" action="{{ route($routePrefix . '.periods.store', $student) }}"
     x-data='{
         grades: @json($initialGrades),
         extracurriculars: @json($initialExtracurriculars)

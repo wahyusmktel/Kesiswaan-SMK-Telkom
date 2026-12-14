@@ -8,6 +8,10 @@
         </div>
     </x-slot>
 
+    @php
+        $routePrefix = $routePrefix ?? ($isGlobal ? 'buku-induk' : 'wali-kelas.buku-induk');
+    @endphp
+
     <div class="w-full px-4 py-6 sm:px-6 lg:px-8 space-y-5">
         @if(session('success'))
             <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 flex items-center justify-between">
@@ -16,11 +20,17 @@
             </div>
         @endif
 
+        @if(!$isGlobal && $rombels->isEmpty())
+            <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3.5 text-xs text-amber-800">
+                <strong class="font-bold">Kelas Binaan Belum Terdaftar:</strong> Akun Anda belum dipetakan sebagai Wali Kelas pada Rombongan Belajar Tahun Pelajaran aktif. Hubungi Waka Kesiswaan atau Operator untuk pemetaan Wali Kelas.
+            </div>
+        @endif
+
         {{-- Action Toolbar --}}
         <div class="bg-white rounded-xl border border-gray-200/80 px-4 py-3 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div class="flex flex-wrap items-center gap-2">
                 <span class="inline-flex items-center px-2.5 py-1 rounded-md bg-rose-50 text-rose-700 border border-rose-200/70 text-[11px] font-bold">
-                    {{ $isGlobal ? 'Akses Penuh (Lintas Kelas & Angkatan)' : 'Akses Wali Kelas Binaan' }}
+                    {{ $isGlobal ? 'Akses Penuh (Lintas Kelas & Angkatan)' : 'Akses Khusus Wali Kelas (Hanya Kelas Binaan)' }}
                 </span>
                 @if($selectedRombel)
                     <span class="inline-flex items-center px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-[11px] font-bold">
@@ -31,13 +41,22 @@
 
             <div class="flex flex-wrap items-center gap-2">
                 @if($selectedRombel)
-                    <a href="{{ route('buku-induk.print-class', $selectedRombel) }}" target="_blank"
+                    <form method="POST" action="{{ route($routePrefix . '.sync-class', $selectedRombel) }}">
+                        @csrf
+                        <button type="submit"
+                                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold shadow-sm transition-colors"
+                                title="Tarik otomatis nilai semester, data Dapodik &amp; PKL untuk seluruh siswa di kelas ini">
+                            <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                            <span>Sinkron Data 1 Kelas</span>
+                        </button>
+                    </form>
+                    <a href="{{ route($routePrefix . '.print-class', $selectedRombel) }}" target="_blank"
                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-sm transition-colors">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                         <span>Cetak Buku Induk 1 Kelas ({{ $selectedRombel->kelas?->nama_kelas }})</span>
                     </a>
                 @elseif($isGlobal)
-                    <span class="text-xs text-gray-500">Pilih kelas pada filter di bawah jika ingin mencetak gabungan 1 kelas sekaligus.</span>
+                    <span class="text-xs text-gray-500">Pilih kelas pada filter di bawah jika ingin menyinkronkan atau mencetak 1 kelas sekaligus.</span>
                 @endif
             </div>
         </div>
@@ -68,7 +87,7 @@
 
         {{-- Filter & Search Bar --}}
         <div class="bg-white rounded-xl border border-gray-200/80 p-4 shadow-sm">
-            <form method="GET" action="{{ route('buku-induk.index') }}" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+            <form method="GET" action="{{ route($routePrefix . '.index') }}" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
                 @if($isGlobal)
                     <div class="lg:col-span-2">
                         <label class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-gray-500">Tahun Pelajaran</label>
@@ -136,7 +155,7 @@
                         Filter
                     </button>
                     @if(request()->hasAny(['search', 'book_status', 'student_status', 'rombel_id', 'tahun_pelajaran_id']))
-                        <a href="{{ route('buku-induk.index') }}" class="px-3 py-2 rounded-md bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold transition-colors">
+                        <a href="{{ route($routePrefix . '.index') }}" class="px-3 py-2 rounded-md bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold transition-colors">
                             Reset
                         </a>
                     @endif
@@ -204,19 +223,19 @@
                                 </td>
                                 <td class="px-5 py-3.5 text-right">
                                     <div class="inline-flex items-center justify-end gap-1.5">
-                                        <a href="{{ route('buku-induk.edit', $student) }}"
+                                        <a href="{{ route($routePrefix . '.edit', $student) }}"
                                            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 text-xs font-semibold transition-colors"
                                            title="Lengkapi &amp; Edit Buku Induk">
                                             <svg class="h-3.5 w-3.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 13H9v-2.828l8.586-8.586z"/></svg>
-                                            <span>Kelola</span>
+                                            <span>Lengkapi</span>
                                         </a>
-                                        <a href="{{ route('buku-induk.print-student', $student) }}" target="_blank"
+                                        <a href="{{ route($routePrefix . '.print-student', $student) }}" target="_blank"
                                            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-sm transition-colors"
                                            title="Pratinjau &amp; Cetak Buku Induk PDF A4">
                                             <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2m-12-5h12v9H6v-9z"/></svg>
                                             <span>Cetak PDF</span>
                                         </a>
-                                        <a href="{{ route('buku-induk.print-student', ['student' => $student->id, 'download' => 1]) }}"
+                                        <a href="{{ route($routePrefix . '.print-student', ['student' => $student->id, 'download' => 1]) }}"
                                            class="inline-flex items-center justify-center p-1.5 rounded-md bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 transition-colors"
                                            title="Unduh File PDF A4">
                                             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>

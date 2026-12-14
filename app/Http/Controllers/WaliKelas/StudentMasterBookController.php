@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\WaliKelas;
 
 use App\Http\Controllers\Controller;
+use App\Models\DapodikSiswa;
 use App\Models\MasterSiswa;
 use App\Models\NilaiUjianSemester;
 use App\Models\Rombel;
@@ -15,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
@@ -22,11 +24,17 @@ class StudentMasterBookController extends Controller
 {
     /**
      * Apakah user aktif memiliki akses lintas seluruh kelas (Waka Kesiswaan, Guru BK, Super Admin).
+     * Saat diakses dari route /wali-kelas/buku-induk atau active_role == 'Wali Kelas',
+     * akses selalu dikunci ketat hanya pada kelas binaan Wali Kelas tersebut.
      */
     private function hasGlobalAccess(): bool
     {
         $user = Auth::user();
         if (! $user) {
+            return false;
+        }
+
+        if (request()->routeIs('wali-kelas.buku-induk.*')) {
             return false;
         }
 
@@ -39,7 +47,20 @@ class StudentMasterBookController extends Controller
             return true;
         }
 
+        if ($activeRole) {
+            return false;
+        }
+
         return $user->hasAnyRole(['Super Admin', 'Waka Kesiswaan', 'Guru BK']);
+    }
+
+    private function resolveRoutePrefix(bool $isGlobal): string
+    {
+        if (! $isGlobal || request()->routeIs('wali-kelas.buku-induk.*')) {
+            return 'wali-kelas.buku-induk';
+        }
+
+        return 'buku-induk';
     }
 
     public function index(Request $request)
@@ -139,8 +160,11 @@ class StudentMasterBookController extends Controller
             ->paginate(20)
             ->withQueryString();
 
+        $routePrefix = $this->resolveRoutePrefix($isGlobal);
+
         return view('pages.wali-kelas.buku-induk.index', compact(
             'isGlobal',
+            'routePrefix',
             'tahunPelajarans',
             'selectedTahunId',
             'rombels',
@@ -157,6 +181,7 @@ class StudentMasterBookController extends Controller
             'dapodik',
             'penempatan.industri',
             'penempatan.guruPembimbing',
+            'prakerinRapor',
             'prestasis',
             'pelanggarans.peraturan',
             'pembinaanRutins',
@@ -184,14 +209,105 @@ class StudentMasterBookController extends Controller
         $book->load(['periods.rombel.kelas', 'attachments', 'updater']);
         $academicYears = TahunPelajaran::orderByDesc('tahun')->orderBy('semester')->get();
         $isGlobal = $this->hasGlobalAccess();
+        $routePrefix = $this->resolveRoutePrefix($isGlobal);
 
         return view('pages.wali-kelas.buku-induk.edit', compact(
             'student',
             'book',
             'rombel',
             'academicYears',
-            'isGlobal'
+            'isGlobal',
+            'routePrefix'
         ));
+    }
+
+    /**
+     * Simpan kelengkapan Identitas Diri, Alamat, Fisik, Bantuan & Orang Tua/Wali (Tab 1)
+     * langsung ke MasterSiswa & DapodikSiswa (1 sumber data terpadu).
+     */
+    public function updateIdentity(Request $request, MasterSiswa $student)
+    {
+        $this->authorizeStudent($student);
+
+        $validated = $request->validate([
+            'nama_lengkap' => ['required', 'string', 'max:255'],
+            'nipd' => ['nullable', 'string', 'max:50'],
+            'nisn' => ['nullable', 'string', 'max:30'],
+            'nik' => ['nullable', 'string', 'max:30'],
+            'no_kk' => ['nullable', 'string', 'max:30'],
+            'no_registrasi_akta_lahir' => ['nullable', 'string', 'max:100'],
+            'tempat_lahir' => ['nullable', 'string', 'max:120'],
+            'tanggal_lahir' => ['nullable', 'date'],
+            'jenis_kelamin' => ['required', Rule::in(['L', 'P'])],
+            'agama' => ['nullable', 'string', 'max:50'],
+            'anak_ke_berapa' => ['nullable', 'integer', 'min:1', 'max:30'],
+            'jumlah_saudara_kandung' => ['nullable', 'integer', 'min:0', 'max:30'],
+            'alamat' => ['nullable', 'string', 'max:500'],
+            'rt' => ['nullable', 'string', 'max:10'],
+            'rw' => ['nullable', 'string', 'max:10'],
+            'dusun' => ['nullable', 'string', 'max:120'],
+            'kelurahan' => ['nullable', 'string', 'max:120'],
+            'kecamatan' => ['nullable', 'string', 'max:120'],
+            'kode_pos' => ['nullable', 'string', 'max:15'],
+            'jenis_tinggal' => ['nullable', 'string', 'max:100'],
+            'alat_transportasi' => ['nullable', 'string', 'max:100'],
+            'jarak_rumah_ke_sekolah' => ['nullable', 'numeric', 'min:0', 'max:999'],
+            'telepon' => ['nullable', 'string', 'max:30'],
+            'hp' => ['nullable', 'string', 'max:30'],
+            'email' => ['nullable', 'email', 'max:150'],
+            'tinggi_badan' => ['nullable', 'integer', 'min:0', 'max:300'],
+            'berat_badan' => ['nullable', 'integer', 'min:0', 'max:300'],
+            'lingkar_kepala' => ['nullable', 'integer', 'min:0', 'max:150'],
+            'penerima_kip' => ['nullable', 'string', 'max:20'],
+            'nomor_kip' => ['nullable', 'string', 'max:50'],
+            'penerima_kps' => ['nullable', 'string', 'max:20'],
+            'layak_pip' => ['nullable', 'string', 'max:20'],
+            'nama_ayah' => ['nullable', 'string', 'max:150'],
+            'nik_ayah' => ['nullable', 'string', 'max:30'],
+            'tahun_lahir_ayah' => ['nullable', 'string', 'max:10'],
+            'jenjang_pendidikan_ayah' => ['nullable', 'string', 'max:80'],
+            'pekerjaan_ayah' => ['nullable', 'string', 'max:100'],
+            'penghasilan_ayah' => ['nullable', 'string', 'max:120'],
+            'nama_ibu' => ['nullable', 'string', 'max:150'],
+            'nik_ibu' => ['nullable', 'string', 'max:30'],
+            'tahun_lahir_ibu' => ['nullable', 'string', 'max:10'],
+            'jenjang_pendidikan_ibu' => ['nullable', 'string', 'max:80'],
+            'pekerjaan_ibu' => ['nullable', 'string', 'max:100'],
+            'penghasilan_ibu' => ['nullable', 'string', 'max:120'],
+            'nama_wali' => ['nullable', 'string', 'max:150'],
+            'nik_wali' => ['nullable', 'string', 'max:30'],
+            'tahun_lahir_wali' => ['nullable', 'string', 'max:10'],
+            'jenjang_pendidikan_wali' => ['nullable', 'string', 'max:80'],
+            'pekerjaan_wali' => ['nullable', 'string', 'max:100'],
+            'penghasilan_wali' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        DB::transaction(function () use ($student, $validated) {
+            $student->update([
+                'nama_lengkap' => $validated['nama_lengkap'],
+                'tempat_lahir' => $validated['tempat_lahir'] ?? $student->tempat_lahir,
+                'tanggal_lahir' => $validated['tanggal_lahir'] ?? $student->tanggal_lahir,
+                'jenis_kelamin' => $validated['jenis_kelamin'],
+                'alamat' => $validated['alamat'] ?? $student->alamat,
+            ]);
+
+            $dapodikPayload = Arr::except($validated, ['nama_lengkap']) + [
+                'nama' => $validated['nama_lengkap'],
+                'nipd' => $validated['nipd'] ?: $student->nis,
+            ];
+
+            DapodikSiswa::updateOrCreate(
+                ['master_siswa_id' => $student->id],
+                $dapodikPayload
+            );
+
+            StudentMasterBook::updateOrCreate(
+                ['master_siswa_id' => $student->id],
+                ['updated_by' => Auth::id()]
+            );
+        });
+
+        return back()->with('success', 'Data Identitas & Keluarga (Dapodik) peserta didik berhasil diperbarui.');
     }
 
     public function update(Request $request, MasterSiswa $student)
@@ -272,7 +388,57 @@ class StudentMasterBookController extends Controller
     public function syncFromSisfo(MasterSiswa $student)
     {
         $rombel = $this->authorizeStudent($student);
-        $student->load(['dapodik', 'penempatan.industri', 'rombels.kelas', 'rombels.tahunPelajaran']);
+        $syncedPeriods = $this->syncSingleStudentFromSisfo($student, $rombel);
+
+        $msg = $syncedPeriods > 0
+            ? "Sinkronisasi berhasil! Data dasar diperbarui & {$syncedPeriods} periode nilai semester ditarik dari data ujian SISFO."
+            : 'Data dasar Buku Induk telah disinkronkan dengan Dapodik & PKL (belum ada nilai ujian semester baru untuk ditarik).';
+
+        return back()->with('success', $msg);
+    }
+
+    /**
+     * Sinkronisasi masal 1 kelas binaan sekaligus dari data Dapodik, Ujian Semester & PKL SISFO.
+     */
+    public function syncClassFromSisfo(Rombel $rombel)
+    {
+        if (! $this->hasGlobalAccess()) {
+            abort_unless(
+                $this->homeroomRombels()->contains('id', $rombel->id),
+                403,
+                'Anda hanya dapat menyinkronkan kelas binaan Anda sendiri.'
+            );
+        }
+
+        $rombel->load([
+            'kelas',
+            'siswa.dapodik',
+            'siswa.penempatan.industri',
+            'siswa.prakerinRapor',
+            'siswa.rombels.kelas',
+            'siswa.rombels.tahunPelajaran',
+        ]);
+
+        $studentCount = 0;
+        $totalPeriods = 0;
+
+        foreach ($rombel->siswa as $student) {
+            $totalPeriods += $this->syncSingleStudentFromSisfo($student, $rombel);
+            $studentCount++;
+        }
+
+        $kelasLabel = $rombel->kelas?->nama_kelas ?? 'Kelas';
+
+        return back()->with(
+            'success',
+            "Sinkronisasi 1 kelas ({$kelasLabel}) selesai: {$studentCount} peserta didik diperbarui"
+            . ($totalPeriods > 0 ? " dan {$totalPeriods} riwayat semester ditarik dari SISFO." : ' dengan data Dapodik & PKL terbaru.')
+        );
+    }
+
+    private function syncSingleStudentFromSisfo(MasterSiswa $student, ?Rombel $rombel): int
+    {
+        $student->loadMissing(['dapodik', 'penempatan.industri', 'prakerinRapor', 'rombels.kelas', 'rombels.tahunPelajaran']);
 
         $book = StudentMasterBook::firstOrCreate(
             ['master_siswa_id' => $student->id],
@@ -283,7 +449,7 @@ class StudentMasterBookController extends Controller
             ]
         );
 
-        // Lengkapi data dasar yang masih kosong dari Dapodik & PKL
+        // Lengkapi data dasar yang masih kosong dari Dapodik & PKL / Rapor PKL
         $additional = $book->additional_data ?? [];
         if (empty($book->previous_school) && $student->dapodik?->sekolah_asal) {
             $book->previous_school = $student->dapodik->sekolah_asal;
@@ -308,6 +474,22 @@ class StudentMasterBookController extends Controller
                 $additional['pkl_period'] = $student->penempatan->tanggal_mulai_formatted . ' s.d. ' . $student->penempatan->tanggal_selesai_formatted;
             }
         }
+        if ($student->prakerinRapor) {
+            if (empty($additional['pkl_company']) && $student->prakerinRapor->tempat_pkl) {
+                $additional['pkl_company'] = $student->prakerinRapor->tempat_pkl;
+            }
+            if (empty($additional['pkl_score']) && is_array($student->prakerinRapor->items)) {
+                $scores = collect($student->prakerinRapor->items)
+                    ->pluck('skor')
+                    ->filter(fn ($v) => is_numeric($v))
+                    ->map(fn ($v) => (float) $v);
+                if ($scores->isNotEmpty()) {
+                    $avgScore = round((float) $scores->avg(), 2);
+                    $predikat = $avgScore >= 90 ? 'Sangat Baik' : ($avgScore >= 80 ? 'Baik' : ($avgScore >= 70 ? 'Cukup' : 'Kurang'));
+                    $additional['pkl_score'] = "{$avgScore} ({$predikat})";
+                }
+            }
+        }
         $book->additional_data = $additional;
         $book->updated_by = Auth::id();
         $book->save();
@@ -330,7 +512,6 @@ class StudentMasterBookController extends Controller
                 [$schoolYear, $semester] = explode('|', $key, 2);
                 $first = $items->first();
 
-                // Gabungkan rata-rata per mata pelajaran dalam semester tersebut
                 $grades = $items->groupBy(fn ($r) => $r->mataPelajaran?->nama_mapel ?? $r->nama_mapel ?? 'Mata Pelajaran')
                     ->map(function ($subjectRows, $subjectName) {
                         $avg = round((float) $subjectRows->avg(fn ($r) => $r->nilai_akhir ?? $r->nilai ?? 0), 2);
@@ -374,11 +555,7 @@ class StudentMasterBookController extends Controller
             }
         }
 
-        $msg = $syncedPeriods > 0
-            ? "Sinkronisasi berhasil! Data dasar diperbarui & {$syncedPeriods} periode nilai semester ditarik dari data ujian SISFO."
-            : 'Data dasar Buku Induk telah disinkronkan dengan Dapodik & PKL (belum ada nilai ujian semester baru untuk ditarik).';
-
-        return back()->with('success', $msg);
+        return $syncedPeriods;
     }
 
     public function storePeriod(Request $request, MasterSiswa $student)

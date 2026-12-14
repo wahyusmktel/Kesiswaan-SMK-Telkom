@@ -971,6 +971,16 @@
     </a>
 </li>
 <li>
+    <a href="{{ route('wali-kelas.buku-induk.index') }}"
+        class="nav-link {{ request()->routeIs('wali-kelas.buku-induk.*', 'buku-induk.*') ? 'nav-link-active' : 'nav-link-inactive' }}">
+        <div class="nav-icon-container"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18s-3.332.477-4.5 1.253" />
+            </svg></div>
+        <span class="nav-text">Buku Induk Kelas</span>
+    </a>
+</li>
+<li>
     <a href="{{ route('wali-kelas.pilketos.index') }}"
         class="nav-link {{ request()->routeIs('wali-kelas.pilketos.*') ? 'nav-link-active' : 'nav-link-inactive' }}">
         <div class="nav-icon-container"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -983,15 +993,15 @@
 
 {{-- GRUP: ADMINISTRASI & BINAAN --}}
 <li class="submenu-dropdown"
-    x-data="{ expanded: {{ request()->routeIs('buku-induk.*', 'wali-kelas.buku-induk.*', 'wali-kelas.perizinan.*', 'monitoring-keterlambatan.*', 'monitoring.bimbingan-laporan.*', 'coaching-analytics.*') ? 'true' : 'false' }}, flyoutTop: 0, updateFlyoutPosition() { const r = this.$el.querySelector('button').getBoundingClientRect(); this.flyoutTop = r.top; } }"
+    x-data="{ expanded: {{ request()->routeIs('wali-kelas.perizinan.*', 'monitoring-keterlambatan.*', 'monitoring.bimbingan-laporan.*', 'coaching-analytics.*') ? 'true' : 'false' }}, flyoutTop: 0, updateFlyoutPosition() { const r = this.$el.querySelector('button').getBoundingClientRect(); this.flyoutTop = r.top; } }"
     @mouseenter="updateFlyoutPosition()">
     <button type="button" @click="expanded = !expanded"
-        class="nav-link w-full justify-between text-left {{ request()->routeIs('buku-induk.*', 'wali-kelas.buku-induk.*', 'wali-kelas.perizinan.*', 'monitoring-keterlambatan.*', 'monitoring.bimbingan-laporan.*', 'coaching-analytics.*') ? 'nav-link-active' : 'nav-link-inactive' }}">
+        class="nav-link w-full justify-between text-left {{ request()->routeIs('wali-kelas.perizinan.*', 'monitoring-keterlambatan.*', 'monitoring.bimbingan-laporan.*', 'coaching-analytics.*') ? 'nav-link-active' : 'nav-link-inactive' }}">
         <div class="flex items-center">
             <div class="nav-icon-container">
                 <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18s-3.332.477-4.5 1.253" />
+                        d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
             </div>
             <span class="nav-text">Administrasi Binaan</span>
@@ -1003,10 +1013,6 @@
         </svg>
     </button>
     <div x-show="expanded" x-collapse class="submenu-card">
-        <a href="{{ route('buku-induk.index') }}"
-            class="submenu-item {{ request()->routeIs('buku-induk.*', 'wali-kelas.buku-induk.*') ? 'submenu-item-active' : '' }}">
-            <span class="submenu-dot"></span>Buku Induk Siswa
-        </a>
         @can('manage perizinan wali kelas')
             <a href="{{ route('wali-kelas.perizinan.index') }}"
                 class="submenu-item {{ request()->routeIs('wali-kelas.perizinan.*') ? 'submenu-item-active' : '' }}">
@@ -1032,8 +1038,6 @@
     </div>
     <div class="submenu-flyout" :style="'top: ' + flyoutTop + 'px'">
         <div class="submenu-flyout-title">Administrasi Binaan</div>
-        <a href="{{ route('buku-induk.index') }}"
-            class="submenu-item {{ request()->routeIs('buku-induk.*', 'wali-kelas.buku-induk.*') ? 'submenu-item-active' : '' }}">Buku Induk Siswa</a>
         @can('manage perizinan wali kelas')
             <a href="{{ route('wali-kelas.perizinan.index') }}"
                 class="submenu-item {{ request()->routeIs('wali-kelas.perizinan.*') ? 'submenu-item-active' : '' }}">Persetujuan Izin</a>
