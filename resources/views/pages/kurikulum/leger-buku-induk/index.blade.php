@@ -3,7 +3,7 @@
         <div>
             <h2 class="text-lg font-bold text-gray-800 leading-tight">Leger Nilai e-Rapor untuk Buku Induk</h2>
             <p class="text-xs text-gray-500">
-                Unggah file Excel Leger Nilai hasil export e-Rapor SMK per semester agar otomatis terarsip di bagian bawah Buku Induk masing-masing peserta didik
+                Unggah file Excel Leger Nilai hasil export e-Rapor SMK per semester agar otomatis mengisi Poin G (Capaian Hasil Belajar &amp; Leger Nilai) pada Buku Induk peserta didik
             </p>
         </div>
     </x-slot>
@@ -105,8 +105,8 @@
                         <label class="flex items-start gap-2.5 rounded-lg border border-gray-200 bg-gray-50/70 p-3 cursor-pointer">
                             <input type="checkbox" name="sync_master_book" value="1" checked class="mt-0.5 rounded border-gray-300 text-rose-600 focus:ring-rose-500">
                             <span class="text-xs text-gray-700 leading-relaxed">
-                                <strong class="font-bold text-gray-900">Sinkronkan juga ke Riwayat Akademik Buku Induk (Bagian G)</strong><br>
-                                Selain tampil di bagian <em>Leger Nilai e-Rapor</em> paling bawah Buku Induk, nilai mata pelajaran, ketidakhadiran (S/I/A), dan ekstrakurikuler semester ini juga otomatis diperbarui ke riwayat semester Buku Induk siswa.
+                                <strong class="font-bold text-gray-900">Sinkronkan langsung ke Poin G Buku Induk Siswa</strong><br>
+                                Nilai mata pelajaran, ketidakhadiran (S/I/A), dan ekstrakurikuler pada semester ini langsung disatukan ke <em>Poin G (Capaian Hasil Belajar &amp; Leger Nilai Per Semester)</em> tanpa menduplikasi bagian nilai.
                             </span>
                         </label>
 

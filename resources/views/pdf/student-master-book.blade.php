@@ -725,118 +725,240 @@
     </div>
 
     {{-- ================================================================= --}}
-    {{-- HALAMAN 4+: LEMBAR III - CATATAN PERKEMBANGAN AKADEMIK SEMESTER   --}}
+    {{-- HALAMAN 4+: LEMBAR III - CAPAIAN HASIL BELAJAR & LEGER SEMESTER   --}}
     {{-- ================================================================= --}}
-    @forelse($book?->periods ?? [] as $period)
-        @php
-            $grades = collect($period->grades ?? [])->filter(fn ($g) => filled($g['subject'] ?? null))->values();
-            $totalScore = $grades->sum(fn ($g) => (float) ($g['score'] ?? 0));
-            $avgScore = $grades->count() > 0 ? round($totalScore / $grades->count(), 2) : null;
-            $ekskuls = collect($period->extracurriculars ?? [])->filter(fn ($e) => filled($e['name'] ?? null))->values();
-            $periodKelas = $period->rombel?->kelas?->nama_kelas ?? $kelasNama;
-        @endphp
-        <div class="page-break">
-            @include('pdf.partials.student-master-book-header')
+    @php
+        $fmtScore = function ($val) {
+            if ($val === null || $val === '') {
+                return '-';
+            }
+            $f = (float) $val;
+            return floor($f) == $f ? number_format($f, 0) : number_format($f, 1);
+        };
 
-            <div class="section">
-                <div class="section-title">
-                    G. CAPAIAN HASIL BELAJAR SEMESTER &mdash; TAHUN PELAJARAN {{ $period->school_year }} (SEMESTER {{ mb_strtoupper($period->semester) }} &bull; KELAS {{ $periodKelas }})
-                </div>
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th style="width: 28px; text-align: center;">No.</th>
-                            <th>Mata Pelajaran</th>
-                            <th style="width: 82px; text-align: center;">Nilai Akhir</th>
-                            <th style="width: 140px; text-align: center;">Predikat</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse($grades as $grade)
+        // Satukan data semester dari Leger e-Rapor (prioritas utama) & StudentMasterBookPeriod (manual/SISFO) tanpa duplikasi
+        $unifiedMap = [];
+
+        foreach ($book?->periods ?? [] as $period) {
+            $semNorm = strtolower(trim((string) $period->semester)) === 'genap' ? 'Genap' : 'Ganjil';
+            $key = trim((string) $period->school_year) . '|' . $semNorm;
+
+            $pGrades = collect($period->grades ?? [])
+                ->filter(fn ($g) => filled($g['subject'] ?? null))
+                ->values()
+                ->map(fn ($g, $idx) => [
+                    'no' => $idx + 1,
+                    'code' => null,
+                    'subject' => $g['subject'],
+                    'score' => isset($g['score']) && is_numeric($g['score']) ? (float) $g['score'] : null,
+                ])
+                ->all();
+
+            $validScores = collect($pGrades)->pluck('score')->filter(fn ($v) => $v !== null);
+            $pEkskuls = collect($period->extracurriculars ?? [])
+                ->filter(fn ($e) => filled($e['name'] ?? null))
+                ->map(fn ($e) => [
+                    'name' => $e['name'],
+                    'code' => null,
+                    'predicate' => $e['predicate'] ?? '-',
+                ])
+                ->values()
+                ->all();
+
+            $unifiedMap[$key] = [
+                'school_year' => trim((string) $period->school_year),
+                'semester' => $semNorm,
+                'class_name' => $period->rombel?->kelas?->nama_kelas ?? $kelasNama,
+                'source' => 'sisfo',
+                'has_codes' => false,
+                'grades' => $pGrades,
+                'total_score' => $validScores->isNotEmpty() ? round((float) $validScores->sum(), 2) : null,
+                'average_score' => $validScores->isNotEmpty() ? round((float) $validScores->avg(), 2) : null,
+                'class_rank' => null,
+                'sick_days' => (int) ($period->sick_days ?? 0),
+                'permitted_days' => (int) ($period->permitted_days ?? 0),
+                'absent_days' => (int) ($period->absent_days ?? 0),
+                'extracurriculars' => $pEkskuls,
+                'conduct' => $period->conduct ?: 'Baik',
+                'development_notes' => $period->development_notes,
+            ];
+        }
+
+        foreach ($legerEntries ?? [] as $legerEntry) {
+            $lBatch = $legerEntry->batch;
+            if (! $lBatch) {
+                continue;
+            }
+            $semNorm = strtolower(trim((string) $lBatch->semester)) === 'genap' ? 'Genap' : 'Ganjil';
+            $key = trim((string) $lBatch->school_year) . '|' . $semNorm;
+            $existingPeriod = $unifiedMap[$key] ?? null;
+
+            $unifiedMap[$key] = [
+                'school_year' => trim((string) $lBatch->school_year),
+                'semester' => $semNorm,
+                'class_name' => $lBatch->class_name ?: ($existingPeriod['class_name'] ?? $kelasNama),
+                'source' => 'erapor',
+                'has_codes' => true,
+                'grades' => array_values($legerEntry->grades ?? []),
+                'total_score' => $legerEntry->total_score,
+                'average_score' => $legerEntry->average_score,
+                'class_rank' => $legerEntry->class_rank,
+                'sick_days' => (int) ($legerEntry->sick_days ?? 0),
+                'permitted_days' => (int) ($legerEntry->permitted_days ?? 0),
+                'absent_days' => (int) ($legerEntry->absent_days ?? 0),
+                'extracurriculars' => array_values($legerEntry->extracurriculars ?? []),
+                'conduct' => $existingPeriod['conduct'] ?? 'Baik',
+                'development_notes' => $existingPeriod['development_notes'] ?? null,
+            ];
+        }
+
+        $unifiedSemesters = collect($unifiedMap)
+            ->sortBy(fn ($item) => sprintf('%s-%d', $item['school_year'], $item['semester'] === 'Genap' ? 2 : 1))
+            ->values();
+    @endphp
+
+    <div class="page-break">
+        @include('pdf.partials.student-master-book-header')
+
+        <div class="section">
+            <div class="section-title">G. CAPAIAN HASIL BELAJAR &amp; LEGER NILAI PER SEMESTER</div>
+
+            @forelse($unifiedSemesters as $semData)
+                @php
+                    $sGrades = array_values($semData['grades'] ?? []);
+                    $sChunks = ($semData['has_codes'] && ! empty($sGrades)) ? array_chunk($sGrades, 15) : [];
+                    $halfCount = (int) ceil(count($sGrades) / 2);
+                    $leftGrades = array_slice($sGrades, 0, $halfCount);
+                    $rightGrades = array_slice($sGrades, $halfCount);
+                    $sEkskuls = collect($semData['extracurriculars'] ?? []);
+                @endphp
+
+                <div class="leger-box">
+                    <div class="leger-box-header">
+                        <table>
                             <tr>
-                                <td class="text-center">{{ $loop->iteration }}</td>
-                                <td class="zebra">{{ $grade['subject'] ?? '-' }}</td>
-                                <td class="text-center font-bold">{{ isset($grade['score']) ? number_format((float) $grade['score'], 2) : '-' }}</td>
-                                <td class="text-center">{{ isset($grade['score']) ? $predicateFor($grade['score']) : '-' }}</td>
+                                <td style="width: 58%;">
+                                    TP {{ $semData['school_year'] }} &bull; SEMESTER {{ mb_strtoupper($semData['semester']) }}
+                                    &nbsp;|&nbsp; KELAS {{ mb_strtoupper($semData['class_name'] ?: '-') }}
+                                    @if($semData['source'] === 'erapor')
+                                        <span style="color: #fda4af;">(E-RAPOR)</span>
+                                    @endif
+                                </td>
+                                <td class="text-right" style="width: 42%;">
+                                    Jumlah: {{ $semData['total_score'] !== null ? $fmtScore($semData['total_score']) : '-' }}
+                                    &bull;
+                                    Rata²: {{ $semData['average_score'] !== null ? number_format((float) $semData['average_score'], 2) : '-' }}
+                                    @if($semData['class_rank'])
+                                        &bull; Rank: #{{ $semData['class_rank'] }}
+                                    @endif
+                                </td>
                             </tr>
-                        @empty
+                        </table>
+                    </div>
+
+                    {{-- 1. Strip Matriks Horizontal Leger (bila berasal dari Leger e-Rapor yang memiliki kode mapel) --}}
+                    @foreach($sChunks as $cIdx => $chunk)
+                        @php $isLastChunk = ($cIdx === count($sChunks) - 1); @endphp
+                        <table class="leger-matrix">
+                            <thead>
+                                <tr>
+                                    @foreach($chunk as $gItem)
+                                        <th>{{ $gItem['code'] }}</th>
+                                    @endforeach
+                                    @if($isLastChunk)
+                                        <th class="stat-head">JML</th>
+                                        <th class="stat-head">RATA²</th>
+                                        <th class="abs-head">S</th>
+                                        <th class="abs-head">I</th>
+                                        <th class="abs-head">A</th>
+                                    @endif
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    @foreach($chunk as $gItem)
+                                        <td class="font-bold">{{ $fmtScore($gItem['score'] ?? null) }}</td>
+                                    @endforeach
+                                    @if($isLastChunk)
+                                        <td class="font-bold" style="background-color: #f8fafc;">{{ $semData['total_score'] !== null ? $fmtScore($semData['total_score']) : '-' }}</td>
+                                        <td class="font-bold" style="background-color: #f8fafc; color: #1e3a8a;">{{ $semData['average_score'] !== null ? number_format((float) $semData['average_score'], 2) : '-' }}</td>
+                                        <td>{{ $semData['sick_days'] }}</td>
+                                        <td>{{ $semData['permitted_days'] }}</td>
+                                        <td>{{ $semData['absent_days'] }}</td>
+                                    @endif
+                                </tr>
+                            </tbody>
+                        </table>
+                    @endforeach
+
+                    {{-- 2. Rincian Mata Pelajaran & Nilai (2 Kolom Berpasangan Hemat Kertas) --}}
+                    @if($halfCount > 0)
+                        <table class="leger-detail">
+                            @for($i = 0; $i < $halfCount; $i++)
+                                @php
+                                    $lg = $leftGrades[$i] ?? null;
+                                    $rg = $rightGrades[$i] ?? null;
+                                @endphp
+                                <tr>
+                                    <td style="width: 4%; text-align: center; color: #64748b;">{{ $lg ? ($i + 1) . '.' : '' }}</td>
+                                    @if($semData['has_codes'])
+                                        <td style="width: 8.5%;" class="leger-code-badge">{{ $lg['code'] ?? '' }}</td>
+                                        <td style="width: 30.5%;">{{ $lg['subject'] ?? '' }}</td>
+                                    @else
+                                        <td colspan="2" style="width: 39%;">{{ $lg['subject'] ?? '' }}</td>
+                                    @endif
+                                    <td style="width: 7%; text-align: center; font-weight: bold; background-color: #f8fafc;">{{ $lg ? $fmtScore($lg['score'] ?? null) : '' }}</td>
+
+                                    <td style="width: 4%; text-align: center; color: #64748b; border-left: 0.8pt solid #cbd5e1;">{{ $rg ? ($halfCount + $i + 1) . '.' : '' }}</td>
+                                    @if($semData['has_codes'])
+                                        <td style="width: 8.5%;" class="leger-code-badge">{{ $rg['code'] ?? '' }}</td>
+                                        <td style="width: 30.5%;">{{ $rg['subject'] ?? '' }}</td>
+                                    @else
+                                        <td colspan="2" style="width: 39%;">{{ $rg['subject'] ?? '' }}</td>
+                                    @endif
+                                    <td style="width: 7%; text-align: center; font-weight: bold; background-color: #f8fafc;">{{ $rg ? $fmtScore($rg['score'] ?? null) : '' }}</td>
+                                </tr>
+                            @endfor
+                        </table>
+                    @else
+                        <table class="data-table">
                             <tr>
-                                <td colspan="4" class="text-center muted" style="padding: 5mm;">Data nilai mata pelajaran pada semester ini belum diinput.</td>
+                                <td class="text-center muted" style="padding: 4mm;">Data nilai mata pelajaran semester ini belum diinput.</td>
                             </tr>
-                        @endforelse
-                        @if($grades->isNotEmpty())
-                            <tr class="summary-row">
-                                <td colspan="2" class="text-right">Jumlah Nilai / Rata-Rata Capaian Semester</td>
-                                <td class="text-center">{{ number_format($totalScore, 2) }}</td>
-                                <td class="text-center">Rata-rata: {{ number_format((float) $avgScore, 2) }}</td>
-                            </tr>
+                        </table>
+                    @endif
+
+                    {{-- 3. Ringkasan Ketidakhadiran, Ekstrakurikuler & Catatan Semester --}}
+                    <div class="leger-meta-footer">
+                        <strong>Ketidakhadiran:</strong>
+                        Sakit {{ $semData['sick_days'] }} hari &bull;
+                        Izin {{ $semData['permitted_days'] }} hari &bull;
+                        Tanpa Keterangan (Alpa) {{ $semData['absent_days'] }} hari
+                        &nbsp;&nbsp;|&nbsp;&nbsp;
+                        <strong>Sikap:</strong> {{ $semData['conduct'] ?: 'Baik' }}
+                        <br>
+                        <strong>Ekstrakurikuler:</strong>
+                        @if($sEkskuls->isNotEmpty())
+                            {{ $sEkskuls->map(fn ($ek) => ($ek['name'] ?? '') . ' (' . (! empty($ek['code']) ? $ek['code'] . ' - ' : '') . ($ek['predicate'] ?? '-') . ')')->implode(', ') }}
+                        @else
+                            -
                         @endif
-                    </tbody>
-                </table>
-            </div>
-
-            <div class="section avoid-break">
-                <div class="section-title">KEGIATAN EKSTRAKURIKULER, KEHADIRAN &amp; CATATAN PERKEMBANGAN ({{ $period->school_year }} - {{ mb_strtoupper($period->semester) }})</div>
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th style="width: 28px; text-align: center;">No.</th>
-                            <th style="width: 34%;">Kegiatan Ekstrakurikuler</th>
-                            <th style="width: 18%; text-align: center;">Predikat</th>
-                            <th>Keterangan Capaian</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse($ekskuls as $activity)
-                            <tr>
-                                <td class="text-center">{{ $loop->iteration }}</td>
-                                <td>{{ $activity['name'] ?? '-' }}</td>
-                                <td class="text-center font-bold">{{ $activity['predicate'] ?: '-' }}</td>
-                                <td>{{ $activity['description'] ?: '-' }}</td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="4" class="text-center muted">Tidak ada catatan kegiatan ekstrakurikuler pada semester ini.</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-
-                <table class="data-table" style="margin-top: 2mm;">
-                    <tr>
-                        <th style="width: 18%;">Sakit</th>
-                        <td style="width: 15%;">{{ $period->sick_days }} hari</td>
-                        <th style="width: 18%;">Izin</th>
-                        <td style="width: 15%;">{{ $period->permitted_days }} hari</td>
-                        <th style="width: 20%;">Tanpa Keterangan</th>
-                        <td>{{ $period->absent_days }} hari</td>
-                    </tr>
-                    <tr>
-                        <th>Sikap / Perilaku</th>
-                        <td colspan="5"><strong>{{ $period->conduct ?: '-' }}</strong></td>
-                    </tr>
-                    <tr>
-                        <th>Catatan Wali Kelas</th>
-                        <td colspan="5">{{ $period->development_notes ?: '-' }}</td>
-                    </tr>
-                </table>
-            </div>
-        </div>
-    @empty
-        <div class="page-break">
-            @include('pdf.partials.student-master-book-header')
-            <div class="section">
-                <div class="section-title">G. CAPAIAN HASIL BELAJAR PER SEMESTER</div>
+                        @if(! empty($semData['development_notes']))
+                            &nbsp;&nbsp;|&nbsp;&nbsp; <strong>Catatan Wali Kelas:</strong> {{ $semData['development_notes'] }}
+                        @endif
+                    </div>
+                </div>
+            @empty
                 <table class="data-table">
                     <tr>
-                        <td class="text-center muted" style="padding: 12mm;">
-                            Riwayat nilai akademik per semester belum tercatat dalam Buku Induk peserta didik ini.
+                        <td class="text-center muted" style="padding: 10mm;">
+                            Data capaian hasil belajar / leger nilai e-Rapor per semester belum tercatat dalam Buku Induk peserta didik ini.
                         </td>
                     </tr>
                 </table>
-            </div>
+            @endforelse
         </div>
-    @endforelse
+    </div>
 
     {{-- ================================================================= --}}
     {{-- HALAMAN KHUSUS SMK & PENUTUP: PKL, PRESTASI, BK, TAMAT & TTD      --}}
@@ -978,191 +1100,27 @@
             </table>
         </div>
 
-        @php
-            $legerRows = $legerEntries ?? collect();
-        @endphp
+        <table class="sign-table">
+            <tr>
+                <td>
+                    <br>Wali Kelas,
+                    <div class="sign-space"></div>
+                    <strong><u>{{ $rombel?->waliKelas?->name ?: '........................................' }}</u></strong>
+                </td>
+                <td>
+                    {{ $city }}, {{ now()->locale('id')->translatedFormat('d F Y') }}<br>
+                    Mengetahui, Kepala {{ $schoolName }}
+                    <div class="sign-space"></div>
+                    <strong><u>{{ $principalName ?: '........................................' }}</u></strong><br>
+                    <span class="muted">NIP. {{ $principalNip ?: '-' }}</span>
+                </td>
+            </tr>
+        </table>
 
-        @if($legerRows->isEmpty())
-            <div class="section avoid-break">
-                <div class="section-title">L. LEGER NILAI RAPOR PER SEMESTER (SUMBER: E-RAPOR SMK)</div>
-                <table class="data-table">
-                    <tr>
-                        <td class="text-center muted" style="padding: 4mm;">
-                            Data Leger Nilai e-Rapor per semester belum diunggah oleh Waka Kurikulum untuk peserta didik ini.
-                        </td>
-                    </tr>
-                </table>
-            </div>
-
-            <table class="sign-table">
-                <tr>
-                    <td>
-                        <br>Wali Kelas,
-                        <div class="sign-space"></div>
-                        <strong><u>{{ $rombel?->waliKelas?->name ?: '........................................' }}</u></strong>
-                    </td>
-                    <td>
-                        {{ $city }}, {{ now()->locale('id')->translatedFormat('d F Y') }}<br>
-                        Mengetahui, Kepala {{ $schoolName }}
-                        <div class="sign-space"></div>
-                        <strong><u>{{ $principalName ?: '........................................' }}</u></strong><br>
-                        <span class="muted">NIP. {{ $principalNip ?: '-' }}</span>
-                    </td>
-                </tr>
-            </table>
-
-            <div class="end-banner">
-                &mdash; AKHIR DOKUMEN RESMI BUKU INDUK PESERTA DIDIK &mdash;
-            </div>
-        @endif
-    </div>
-
-    {{-- ================================================================= --}}
-    {{-- BAGIAN PALING BAWAH: LEMBAR LEGER NILAI E-RAPOR PER SEMESTER      --}}
-    {{-- ================================================================= --}}
-    @if(($legerEntries ?? collect())->isNotEmpty())
-        <div class="page-break">
-            @include('pdf.partials.student-master-book-header')
-
-            <div class="section">
-                <div class="section-title">L. LEGER NILAI RAPOR PER SEMESTER (SUMBER: E-RAPOR SMK)</div>
-
-                @foreach($legerEntries as $legerEntry)
-                    @php
-                        $lBatch = $legerEntry->batch;
-                        $lGrades = array_values($legerEntry->grades ?? []);
-                        $lChunks = ! empty($lGrades) ? array_chunk($lGrades, 15) : [];
-                        $halfCount = (int) ceil(count($lGrades) / 2);
-                        $leftGrades = array_slice($lGrades, 0, $halfCount);
-                        $rightGrades = array_slice($lGrades, $halfCount);
-                        $lEkskuls = collect($legerEntry->extracurriculars ?? []);
-                        $fmtScore = function ($val) {
-                            if ($val === null || $val === '') {
-                                return '-';
-                            }
-                            $f = (float) $val;
-                            return floor($f) == $f ? number_format($f, 0) : number_format($f, 1);
-                        };
-                    @endphp
-
-                    <div class="leger-box">
-                        <div class="leger-box-header">
-                            <table>
-                                <tr>
-                                    <td>
-                                        TAHUN PELAJARAN {{ $lBatch->school_year }} &bull; SEMESTER {{ mb_strtoupper($lBatch->semester) }}
-                                        &nbsp;|&nbsp; KELAS {{ mb_strtoupper($lBatch->class_name) }}
-                                    </td>
-                                    <td class="text-right">
-                                        Jumlah: {{ $legerEntry->total_score !== null ? number_format((float) $legerEntry->total_score, 0) : '-' }}
-                                        &nbsp;&bull;&nbsp;
-                                        Rata-rata: {{ $legerEntry->average_score !== null ? number_format((float) $legerEntry->average_score, 2) : '-' }}
-                                        @if($legerEntry->class_rank)
-                                            &nbsp;&bull;&nbsp; Peringkat: #{{ $legerEntry->class_rank }}
-                                        @endif
-                                    </td>
-                                </tr>
-                            </table>
-                        </div>
-
-                        {{-- 1. Strip Matriks Horizontal Leger e-Rapor --}}
-                        @foreach($lChunks as $cIdx => $chunk)
-                            @php $isLastChunk = ($cIdx === count($lChunks) - 1); @endphp
-                            <table class="leger-matrix">
-                                <thead>
-                                    <tr>
-                                        @foreach($chunk as $gItem)
-                                            <th>{{ $gItem['code'] }}</th>
-                                        @endforeach
-                                        @if($isLastChunk)
-                                            <th class="stat-head">JML</th>
-                                            <th class="stat-head">RATA²</th>
-                                            <th class="abs-head">S</th>
-                                            <th class="abs-head">I</th>
-                                            <th class="abs-head">A</th>
-                                        @endif
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr>
-                                        @foreach($chunk as $gItem)
-                                            <td class="font-bold">{{ $fmtScore($gItem['score'] ?? null) }}</td>
-                                        @endforeach
-                                        @if($isLastChunk)
-                                            <td class="font-bold" style="background-color: #f8fafc;">{{ $legerEntry->total_score !== null ? number_format((float) $legerEntry->total_score, 0) : '-' }}</td>
-                                            <td class="font-bold" style="background-color: #f8fafc; color: #1e3a8a;">{{ $legerEntry->average_score !== null ? number_format((float) $legerEntry->average_score, 2) : '-' }}</td>
-                                            <td>{{ $legerEntry->sick_days }}</td>
-                                            <td>{{ $legerEntry->permitted_days }}</td>
-                                            <td>{{ $legerEntry->absent_days }}</td>
-                                        @endif
-                                    </tr>
-                                </tbody>
-                            </table>
-                        @endforeach
-
-                        {{-- 2. Rincian Kode & Nama Lengkap Mata Pelajaran (2 Kolom Berpasangan) --}}
-                        @if($halfCount > 0)
-                            <table class="leger-detail">
-                                @for($i = 0; $i < $halfCount; $i++)
-                                    @php
-                                        $lg = $leftGrades[$i] ?? null;
-                                        $rg = $rightGrades[$i] ?? null;
-                                    @endphp
-                                    <tr>
-                                        <td style="width: 4%; text-align: center; color: #64748b;">{{ $lg ? ($i + 1) . '.' : '' }}</td>
-                                        <td style="width: 9%;" class="leger-code-badge">{{ $lg['code'] ?? '' }}</td>
-                                        <td style="width: 30%;">{{ $lg['subject'] ?? '' }}</td>
-                                        <td style="width: 7%; text-align: center; font-weight: bold; background-color: #f8fafc;">{{ $lg ? $fmtScore($lg['score'] ?? null) : '' }}</td>
-
-                                        <td style="width: 4%; text-align: center; color: #64748b; border-left: 0.8pt solid #cbd5e1;">{{ $rg ? ($halfCount + $i + 1) . '.' : '' }}</td>
-                                        <td style="width: 9%;" class="leger-code-badge">{{ $rg['code'] ?? '' }}</td>
-                                        <td style="width: 30%;">{{ $rg['subject'] ?? '' }}</td>
-                                        <td style="width: 7%; text-align: center; font-weight: bold; background-color: #f8fafc;">{{ $rg ? $fmtScore($rg['score'] ?? null) : '' }}</td>
-                                    </tr>
-                                @endfor
-                            </table>
-                        @endif
-
-                        {{-- 3. Ringkasan Ketidakhadiran & Ekstrakurikuler Semester --}}
-                        <div class="leger-meta-footer">
-                            <strong>Ketidakhadiran:</strong>
-                            Sakit {{ $legerEntry->sick_days }} hari &bull;
-                            Izin {{ $legerEntry->permitted_days }} hari &bull;
-                            Tanpa Keterangan (Alpa) {{ $legerEntry->absent_days }} hari
-                            &nbsp;&nbsp;|&nbsp;&nbsp;
-                            <strong>Ekstrakurikuler:</strong>
-                            @if($lEkskuls->isNotEmpty())
-                                {{ $lEkskuls->map(fn ($ek) => ($ek['name'] ?? '') . ' (' . ($ek['code'] ?? '-') . ' - ' . ($ek['predicate'] ?? '') . ')')->implode(', ') }}
-                            @else
-                                -
-                            @endif
-                        </div>
-                    </div>
-                @endforeach
-            </div>
-
-            <table class="sign-table">
-                <tr>
-                    <td>
-                        <br>Wali Kelas,
-                        <div class="sign-space"></div>
-                        <strong><u>{{ $rombel?->waliKelas?->name ?: '........................................' }}</u></strong>
-                    </td>
-                    <td>
-                        {{ $city }}, {{ now()->locale('id')->translatedFormat('d F Y') }}<br>
-                        Mengetahui, Kepala {{ $schoolName }}
-                        <div class="sign-space"></div>
-                        <strong><u>{{ $principalName ?: '........................................' }}</u></strong><br>
-                        <span class="muted">NIP. {{ $principalNip ?: '-' }}</span>
-                    </td>
-                </tr>
-            </table>
-
-            <div class="end-banner">
-                &mdash; AKHIR DOKUMEN RESMI BUKU INDUK PESERTA DIDIK &mdash;
-            </div>
+        <div class="end-banner">
+            &mdash; AKHIR DOKUMEN RESMI BUKU INDUK PESERTA DIDIK &mdash;
         </div>
-    @endif
+    </div>
 
     {{-- LAMPIRAN GAMBAR PENDUKUNG (AKTA / KK / IJAZAH / SERTIFIKAT) --}}
     @foreach($imageAttachments as $attachment)
