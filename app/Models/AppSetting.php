@@ -9,6 +9,8 @@ class AppSetting extends Model
     protected $fillable = [
         'school_name',
         'principal_user_id',
+        'asset_report_kaur_sarpra_user_id',
+        'asset_report_principal_user_id',
         'principal_title',
         'kartu_akses_kota',
         'kartu_akses_tanggal',
@@ -100,6 +102,68 @@ class AppSetting extends Model
     public function principalUser()
     {
         return $this->belongsTo(User::class, 'principal_user_id');
+    }
+
+    public function assetReportKaurSarpraUser()
+    {
+        return $this->belongsTo(User::class, 'asset_report_kaur_sarpra_user_id');
+    }
+
+    public function assetReportPrincipalUser()
+    {
+        return $this->belongsTo(User::class, 'asset_report_principal_user_id');
+    }
+
+    /**
+     * Resolve penandatangan Berita Acara Laporan Aset (ISO):
+     * 1. KAUR SARPRA (dari konfigurasi manual app_settings.asset_report_kaur_sarpra_user_id -> fallback user ber-role KAUR SARPRA)
+     * 2. Kepala Sekolah (dari konfigurasi manual app_settings.asset_report_principal_user_id -> fallback resolveKepalaSekolah())
+     *
+     * @return array{kaur_sarpra: ?\App\Models\User, principal: ?\App\Models\User, setting: ?self}
+     */
+    public static function resolveAssetReportSigners(): array
+    {
+        $relations = ['digitalSignature', 'masterGuru.dapodikGuru'];
+        $setting = null;
+
+        try {
+            $setting = static::first();
+        } catch (\Throwable) {
+            $setting = null;
+        }
+
+        // 1. Resolve KAUR SARPRA
+        $kaurSarpra = null;
+        if ($setting?->asset_report_kaur_sarpra_user_id) {
+            $kaurSarpra = User::with($relations)->find($setting->asset_report_kaur_sarpra_user_id);
+        }
+
+        if (! $kaurSarpra) {
+            try {
+                if (\Spatie\Permission\Models\Role::where('name', 'KAUR SARPRA')->exists()) {
+                    $candidates = User::role('KAUR SARPRA')->with($relations)->orderBy('id')->get();
+                    $kaurSarpra = $candidates->first(fn (User $u) => ! $u->hasRole('Super Admin')) ?? $candidates->first();
+                }
+            } catch (\Throwable) {
+                $kaurSarpra = null;
+            }
+        }
+
+        // 2. Resolve Kepala Sekolah
+        $principal = null;
+        if ($setting?->asset_report_principal_user_id) {
+            $principal = User::with($relations)->find($setting->asset_report_principal_user_id);
+        }
+
+        if (! $principal) {
+            $principal = static::resolveKepalaSekolah();
+        }
+
+        return [
+            'kaur_sarpra' => $kaurSarpra,
+            'principal' => $principal,
+            'setting' => $setting,
+        ];
     }
 
     /**

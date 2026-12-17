@@ -1405,6 +1405,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('/laporan-aset/{report}', [\App\Http\Controllers\Admin\AssetReportManagementController::class, 'updateReport'])->name('asset-reports.update');
         Route::get('/laporan-aset/{report}/foto', [\App\Http\Controllers\Admin\AssetReportManagementController::class, 'photo'])->name('asset-reports.photo');
         Route::get('/laporan-aset/{report}/berita-acara', [\App\Http\Controllers\Admin\AssetReportManagementController::class, 'downloadBeritaAcara'])->name('asset-reports.berita-acara');
+        Route::put('/laporan-aset/config-ttd', [\App\Http\Controllers\Admin\AssetReportManagementController::class, 'updateSignatureConfig'])->name('asset-reports.signature-config.update');
     });
 });
 

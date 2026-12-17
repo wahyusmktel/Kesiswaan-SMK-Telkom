@@ -300,20 +300,27 @@
                 <td>
                     <div>&nbsp;</div>
                     <div>Mengetahui,</div>
-                    <div>Kepala Sekolah</div>
-                    <div class="sign-space"></div>
-                    <div class="sign-name">Dedi Eko Cahyono, S.Kom., Gr.</div>
-                </td>
-                <td>
-                    <div>Pringsewu, {{ $signedAt->locale('id')->isoFormat('D MMMM Y') }}</div>
-                    <div>&nbsp;</div>
-                    <div>{{ $signer?->hasRole('KAUR SARPRA') ? 'Kaur Sarpra' : 'Petugas Sarpras' }}</div>
-                    @if($signatureQr)
-                        <div class="sign-qr"><img src="{{ $signatureQr }}" alt="QR Tanda Tangan Digital"></div>
+                    <div>Kepala {{ $schoolName ?? 'SMK Telkom Lampung' }}</div>
+                    @if(!empty($principalSignatureQr))
+                        <div class="sign-qr"><img src="{{ $principalSignatureQr }}" alt="QR Tanda Tangan Digital Kepala Sekolah"></div>
                     @else
                         <div class="sign-space"></div>
                     @endif
-                    <div class="sign-name">{{ $signer?->name ?? 'Petugas Sarpras' }}</div>
+                    <div class="sign-name">{{ $principalName ?? 'Kepala Sekolah' }}</div>
+                    @if(!empty($principalNip))
+                        <div class="sign-nip">NIP. {{ $principalNip }}</div>
+                    @endif
+                </td>
+                <td>
+                    <div>{{ $city ?? 'Pringsewu' }}, {{ $signedAt->locale('id')->isoFormat('D MMMM Y') }}</div>
+                    <div>&nbsp;</div>
+                    <div>{{ $signerRoleLabel ?? 'KAUR SARPRA' }}</div>
+                    @if(!empty($signatureQr))
+                        <div class="sign-qr"><img src="{{ $signatureQr }}" alt="QR Tanda Tangan Digital KAUR SARPRA"></div>
+                    @else
+                        <div class="sign-space"></div>
+                    @endif
+                    <div class="sign-name">{{ $signerName ?? ($signer?->name ?? 'KAUR SARPRA') }}</div>
                     @if(!empty($signerNip))
                         <div class="sign-nip">NIP. {{ $signerNip }}</div>
                     @endif
@@ -321,10 +328,15 @@
             </tr>
         </table>
 
-        @if($document && $verificationUrl)
+        @if(($document && $verificationUrl) || ($principalDocument && $principalVerificationUrl))
             <div class="sign-footer">
-                <strong>*)</strong> Dokumen ini ditandatangani secara digital ({{ $document->document_type }}). Verifikasi keaslian dokumen di:
-                <strong>{{ $verificationUrl }}</strong>
+                <strong>*)</strong> Dokumen ini ditandatangani secara digital ({{ ($document ?? $principalDocument)->document_type }}). Verifikasi keaslian dokumen:
+                @if($principalDocument && $principalVerificationUrl)
+                    <div>Kepala Sekolah: <strong>{{ $principalVerificationUrl }}</strong></div>
+                @endif
+                @if($document && $verificationUrl)
+                    <div>KAUR SARPRA: <strong>{{ $verificationUrl }}</strong></div>
+                @endif
             </div>
         @endif
     </div>

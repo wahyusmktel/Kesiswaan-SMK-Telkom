@@ -1,5 +1,5 @@
 <x-app-layout>
-    <div class="mx-auto max-w-[1600px] space-y-6">
+    <div class="mx-auto max-w-[1600px] space-y-6" x-data="{ openSignConfigModal: false }">
         <section class="overflow-hidden rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-red-950 p-6 text-white shadow-xl sm:p-8">
             <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
                 <div>
@@ -8,11 +8,109 @@
                     <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-300">{{ $section === 'qrs' ? 'Kelola gedung dan ruangan, lalu cetak poster QR untuk ditempel pada setiap area sekolah.' : 'Verifikasi aduan fasilitas, catat tindak lanjut, dan pantau penyelesaian laporan dari warga sekolah.' }}</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                    <a href="{{ route('super-admin.asset-report-qrs.index') }}" class="rounded-xl px-4 py-2.5 text-sm font-extrabold {{ $section === 'qrs' ? 'bg-white text-slate-950' : 'bg-white/10 text-white hover:bg-white/20' }}">Manajemen QR</a>
-                    <a href="{{ route('super-admin.asset-reports.index') }}" class="rounded-xl px-4 py-2.5 text-sm font-extrabold {{ $section === 'reports' ? 'bg-white text-slate-950' : 'bg-white/10 text-white hover:bg-white/20' }}">Daftar Laporan</a>
+                    <button type="button" @click="openSignConfigModal = true"
+                            class="inline-flex items-center gap-2 rounded-md border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-extrabold text-white hover:bg-white/20 transition-colors">
+                        <svg class="h-4 w-4 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                        <span>Config Tanda Tangan</span>
+                    </button>
+                    <a href="{{ route('super-admin.asset-report-qrs.index') }}" class="rounded-md px-4 py-2.5 text-sm font-extrabold {{ $section === 'qrs' ? 'bg-white text-slate-950' : 'bg-white/10 text-white hover:bg-white/20' }}">Manajemen QR</a>
+                    <a href="{{ route('super-admin.asset-reports.index') }}" class="rounded-md px-4 py-2.5 text-sm font-extrabold {{ $section === 'reports' ? 'bg-white text-slate-950' : 'bg-white/10 text-white hover:bg-white/20' }}">Daftar Laporan</a>
                 </div>
             </div>
         </section>
+
+        {{-- Modal Config Tanda Tangan Berita Acara (ISO) --}}
+        <div x-show="openSignConfigModal" x-cloak
+             class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+             @keydown.escape.window="openSignConfigModal = false">
+            <div class="w-full max-w-xl rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden" @click.away="openSignConfigModal = false">
+                <div class="flex items-center justify-between border-b border-slate-100 bg-slate-900 px-6 py-4 text-white">
+                    <div>
+                        <h3 class="text-base font-black">Konfigurasi Tanda Tangan Berita Acara (ISO)</h3>
+                        <p class="text-xs text-slate-300 mt-0.5">Pilih penandatangan KAUR SARPRA &amp; Kepala Sekolah. Jika TTD digital aktif, QR otomatis muncul pada PDF.</p>
+                    </div>
+                    <button type="button" @click="openSignConfigModal = false" class="rounded-md p-1 text-slate-300 hover:bg-white/10 hover:text-white">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+
+                <form method="POST" action="{{ route('super-admin.asset-reports.signature-config.update') }}" class="p-6 space-y-5">
+                    @csrf
+                    @method('PUT')
+
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-black uppercase tracking-wider text-slate-600 mb-1.5">
+                                1. Penandatangan KAUR SARPRA
+                            </label>
+                            <select name="asset_report_kaur_sarpra_user_id" class="w-full rounded-md border-slate-300 text-sm focus:border-red-500 focus:ring-red-500">
+                                <option value="">-- Otomatis (User dengan Role KAUR SARPRA) --</option>
+                                @foreach($signerCandidates as $cand)
+                                    @php
+                                        $sigReady = $cand->digitalSignature?->isReady() ?? false;
+                                        $roleNames = $cand->roles->pluck('name')->implode(', ');
+                                    @endphp
+                                    <option value="{{ $cand->id }}" @selected((int) ($appSetting?->asset_report_kaur_sarpra_user_id ?? 0) === (int) $cand->id)>
+                                        {{ $cand->name }}{{ $roleNames ? ' [' . $roleNames . ']' : '' }} &mdash; {{ $sigReady ? 'TTD Digital Aktif' : 'Belum Set TTD Digital' }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <p class="mt-1.5 text-[11px] text-slate-500">
+                                Terpilih saat ini:
+                                <strong class="text-slate-800">{{ $kaurSarpraSigner?->name ?? 'Belum ditentukan' }}</strong>
+                                @if($kaurSarpraSigner)
+                                    <span class="ml-1 inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold {{ $kaurSarpraSigner->digitalSignature?->isReady() ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200' }}">
+                                        {{ $kaurSarpraSigner->digitalSignature?->isReady() ? '✓ QR TTD Digital Aktif' : 'Belum Set TTD Digital' }}
+                                    </span>
+                                @endif
+                            </p>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-black uppercase tracking-wider text-slate-600 mb-1.5">
+                                2. Penandatangan Kepala Sekolah
+                            </label>
+                            <select name="asset_report_principal_user_id" class="w-full rounded-md border-slate-300 text-sm focus:border-red-500 focus:ring-red-500">
+                                <option value="">-- Otomatis (Ikuti Penetapan Kepala Sekolah Aktif) --</option>
+                                @foreach($signerCandidates as $cand)
+                                    @php
+                                        $sigReady = $cand->digitalSignature?->isReady() ?? false;
+                                        $roleNames = $cand->roles->pluck('name')->implode(', ');
+                                    @endphp
+                                    <option value="{{ $cand->id }}" @selected((int) ($appSetting?->asset_report_principal_user_id ?? 0) === (int) $cand->id)>
+                                        {{ $cand->name }}{{ $roleNames ? ' [' . $roleNames . ']' : '' }} &mdash; {{ $sigReady ? 'TTD Digital Aktif' : 'Belum Set TTD Digital' }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <p class="mt-1.5 text-[11px] text-slate-500">
+                                Terpilih saat ini:
+                                <strong class="text-slate-800">{{ $principalSigner?->name ?? 'Belum ditentukan' }}</strong>
+                                @if($principalSigner)
+                                    <span class="ml-1 inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold {{ $principalSigner->digitalSignature?->isReady() ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200' }}">
+                                        {{ $principalSigner->digitalSignature?->isReady() ? '✓ QR TTD Digital Aktif' : 'Belum Set TTD Digital' }}
+                                    </span>
+                                @endif
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs text-blue-800">
+                        Pastikan masing-masing penandatangan sudah mengaktifkan tanda tangan digital di menu <strong>Tanda Tangan Digital</strong> agar QR verifikasi otomatis tercetak pada PDF Berita Acara (ISO).
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
+                        <button type="button" @click="openSignConfigModal = false"
+                                class="rounded-md border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">
+                            Batal
+                        </button>
+                        <button type="submit"
+                                class="rounded-md bg-red-600 px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-red-700 transition-colors">
+                            Simpan Konfigurasi
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
 
         @if(session('success'))
             <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm font-bold text-emerald-700">{{ session('success') }}</div>

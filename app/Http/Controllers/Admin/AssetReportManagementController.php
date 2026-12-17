@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\Exports\AssetReportExport;
 use App\Http\Controllers\Controller;
+use App\Models\AppSetting;
 use App\Models\AssetReport;
 use App\Models\AssetReportBuilding;
 use App\Models\AssetReportLocation;
 use App\Models\DapodikGuru;
 use App\Models\DigitalDocument;
 use App\Models\MasterGuru;
+use App\Models\User;
 use App\Models\UserDigitalSignature;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
@@ -42,8 +44,44 @@ class AssetReportManagementController extends Controller
         ];
 
         $digitalSignatureReady = $request->user()?->digitalSignature?->isReady() ?? false;
+        $resolvedSigners = AppSetting::resolveAssetReportSigners();
+        $kaurSarpraSigner = $resolvedSigners['kaur_sarpra'];
+        $principalSigner = $resolvedSigners['principal'];
+        $appSetting = $resolvedSigners['setting'];
 
-        return view('pages.admin.asset-reports.index', compact('buildings', 'locations', 'reports', 'stats', 'section', 'digitalSignatureReady'));
+        $signerCandidates = User::query()
+            ->whereDoesntHave('roles', fn ($q) => $q->where('name', 'Siswa'))
+            ->with(['roles:id,name', 'digitalSignature'])
+            ->orderBy('name')
+            ->get(['id', 'name', 'email']);
+
+        return view('pages.admin.asset-reports.index', compact(
+            'buildings',
+            'locations',
+            'reports',
+            'stats',
+            'section',
+            'digitalSignatureReady',
+            'kaurSarpraSigner',
+            'principalSigner',
+            'appSetting',
+            'signerCandidates'
+        ));
+    }
+
+    public function updateSignatureConfig(Request $request)
+    {
+        $validated = $request->validate([
+            'asset_report_kaur_sarpra_user_id' => ['nullable', 'exists:users,id'],
+            'asset_report_principal_user_id' => ['nullable', 'exists:users,id'],
+        ]);
+
+        $setting = AppSetting::first() ?? new AppSetting();
+        $setting->asset_report_kaur_sarpra_user_id = $validated['asset_report_kaur_sarpra_user_id'] ?? null;
+        $setting->asset_report_principal_user_id = $validated['asset_report_principal_user_id'] ?? null;
+        $setting->save();
+
+        return back()->with('success', 'Konfigurasi penandatangan Berita Acara (ISO) berhasil disimpan.');
     }
 
     public function storeBuilding(Request $request)
@@ -136,9 +174,26 @@ class AssetReportManagementController extends Controller
 
         $report->load(['location.building', 'handler.masterGuru', 'handler.digitalSignature']);
 
-        $signer = $report->handler ?? $request->user();
         $signedAt = $report->completed_at ?? $report->handled_at ?? now();
+        $resolvedSigners = AppSetting::resolveAssetReportSigners();
+        $appSetting = $resolvedSigners['setting'];
+
+        // Penandatangan 1: KAUR SARPRA
+        $signer = $resolvedSigners['kaur_sarpra'] ?? $report->handler ?? $request->user();
         $signerNip = $this->signerNipFromDapodik($signer);
+        $signerName = $signer?->masterGuru?->nama_lengkap ?: ($signer?->name ?? 'KAUR SARPRA');
+        $signerRoleLabel = 'KAUR SARPRA';
+
+        // Penandatangan 2: Kepala Sekolah
+        $principal = $resolvedSigners['principal'];
+        $principalNip = $this->signerNipFromDapodik($principal);
+        $rawPrincipalName = $principal?->masterGuru?->nama_lengkap ?: ($principal?->name ?? 'Dedi Eko Cahyono, S.Kom., Gr.');
+        $principalTitle = ($appSetting && $principal && $appSetting->principal_user_id === $principal->id)
+            ? $appSetting->principal_title
+            : null;
+        $principalName = AppSetting::formatKepalaSekolahName($rawPrincipalName, $principalTitle);
+        $schoolName = $appSetting?->school_name ?: 'SMK Telkom Lampung';
+        $city = trim((string) ($appSetting?->kartu_akses_kota ?? '')) ?: 'Pringsewu';
 
         $document = null;
         $signatureQr = null;
@@ -147,6 +202,7 @@ class AssetReportManagementController extends Controller
         if ($signer && $signer->digitalSignature?->isReady()) {
             $hash = DigitalDocument::generateHash([
                 'BERITA_ACARA_LAPORAN_ASET',
+                'KAUR_SARPRA',
                 $report->id,
                 $report->ticket_number,
                 $report->status,
@@ -161,9 +217,9 @@ class AssetReportManagementController extends Controller
                 'document_hash' => $hash,
                 'hmac_signature' => DigitalDocument::generateHmac($hash),
                 'signed_by' => $signer->id,
-                'signer_name' => $signer->name,
+                'signer_name' => $signerName,
                 'signer_nip' => $signerNip,
-                'signer_role' => $signer->hasRole('KAUR SARPRA') ? 'KAUR SARPRA' : 'Petugas Sarpras',
+                'signer_role' => $signerRoleLabel,
                 'signed_at' => $signedAt,
                 'is_valid' => true,
             ]);
@@ -171,6 +227,41 @@ class AssetReportManagementController extends Controller
             $verificationUrl = route('verifikasi.dokumen', $document->token);
             $signatureQr = 'data:image/svg+xml;base64,'.base64_encode(
                 QrCode::format('svg')->size(220)->margin(1)->errorCorrection('H')->generate($verificationUrl)
+            );
+        }
+
+        $principalDocument = null;
+        $principalSignatureQr = null;
+        $principalVerificationUrl = null;
+
+        if ($principal && $principal->digitalSignature?->isReady()) {
+            $pHash = DigitalDocument::generateHash([
+                'BERITA_ACARA_LAPORAN_ASET',
+                'KEPALA_SEKOLAH',
+                $report->id,
+                $report->ticket_number,
+                $report->status,
+                (string) $report->admin_notes,
+                $principal->id,
+                $signedAt->toIso8601String(),
+            ]);
+
+            $principalDocument = DigitalDocument::create([
+                'document_type' => 'BERITA_ACARA_LAPORAN_ASET',
+                'document_title' => 'Berita Acara Penanganan Laporan Aset '.$report->ticket_number.' (Kepala Sekolah)',
+                'document_hash' => $pHash,
+                'hmac_signature' => DigitalDocument::generateHmac($pHash),
+                'signed_by' => $principal->id,
+                'signer_name' => $principalName,
+                'signer_nip' => $principalNip,
+                'signer_role' => 'Kepala '.$schoolName,
+                'signed_at' => $signedAt,
+                'is_valid' => true,
+            ]);
+
+            $principalVerificationUrl = route('verifikasi.dokumen', $principalDocument->token);
+            $principalSignatureQr = 'data:image/svg+xml;base64,'.base64_encode(
+                QrCode::format('svg')->size(220)->margin(1)->errorCorrection('H')->generate($principalVerificationUrl)
             );
         }
 
@@ -189,11 +280,21 @@ class AssetReportManagementController extends Controller
         $pdf = Pdf::loadView('pdf.asset-report-berita-acara', compact(
             'report',
             'signer',
+            'signerName',
             'signerNip',
+            'signerRoleLabel',
+            'principal',
+            'principalName',
+            'principalNip',
+            'schoolName',
+            'city',
             'signedAt',
             'document',
             'signatureQr',
             'verificationUrl',
+            'principalDocument',
+            'principalSignatureQr',
+            'principalVerificationUrl',
             'brandLogo',
             'photoDataUri'
         ))->setPaper('a4', 'portrait');
