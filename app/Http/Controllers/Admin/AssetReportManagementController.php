@@ -126,6 +126,81 @@ class AssetReportManagementController extends Controller
         return response()->file(Storage::path($report->photo_path));
     }
 
+    public function downloadBeritaAcara(Request $request, AssetReport $report)
+    {
+        abort_unless(
+            $report->handled_at || $report->handled_by || $report->status !== 'baru',
+            404,
+            'Tindak lanjut laporan ini belum disimpan.'
+        );
+
+        $report->load(['location.building', 'handler.masterGuru', 'handler.digitalSignature']);
+
+        $signer = $report->handler ?? $request->user();
+        $signedAt = $report->completed_at ?? $report->handled_at ?? now();
+        $signerNip = $this->signerNipFromDapodik($signer);
+
+        $document = null;
+        $signatureQr = null;
+        $verificationUrl = null;
+
+        if ($signer && $signer->digitalSignature?->isReady()) {
+            $hash = DigitalDocument::generateHash([
+                'BERITA_ACARA_LAPORAN_ASET',
+                $report->id,
+                $report->ticket_number,
+                $report->status,
+                (string) $report->admin_notes,
+                $signer->id,
+                $signedAt->toIso8601String(),
+            ]);
+
+            $document = DigitalDocument::create([
+                'document_type' => 'BERITA_ACARA_LAPORAN_ASET',
+                'document_title' => 'Berita Acara Penanganan Laporan Aset '.$report->ticket_number,
+                'document_hash' => $hash,
+                'hmac_signature' => DigitalDocument::generateHmac($hash),
+                'signed_by' => $signer->id,
+                'signer_name' => $signer->name,
+                'signer_nip' => $signerNip,
+                'signer_role' => $signer->hasRole('KAUR SARPRA') ? 'KAUR SARPRA' : 'Petugas Sarpras',
+                'signed_at' => $signedAt,
+                'is_valid' => true,
+            ]);
+
+            $verificationUrl = route('verifikasi.dokumen', $document->token);
+            $signatureQr = 'data:image/svg+xml;base64,'.base64_encode(
+                QrCode::format('svg')->size(220)->margin(1)->errorCorrection('H')->generate($verificationUrl)
+            );
+        }
+
+        $logoPath = public_path('images/teaching-module/smk-telkom-lampung.png');
+        $brandLogo = is_file($logoPath)
+            ? 'data:image/png;base64,'.base64_encode(file_get_contents($logoPath))
+            : null;
+
+        $photoDataUri = null;
+        if ($report->photo_path && Storage::exists($report->photo_path)) {
+            $raw = Storage::get($report->photo_path);
+            $mime = Storage::mimeType($report->photo_path) ?: 'image/jpeg';
+            $photoDataUri = 'data:'.$mime.';base64,'.base64_encode($raw);
+        }
+
+        $pdf = Pdf::loadView('pdf.asset-report-berita-acara', compact(
+            'report',
+            'signer',
+            'signerNip',
+            'signedAt',
+            'document',
+            'signatureQr',
+            'verificationUrl',
+            'brandLogo',
+            'photoDataUri'
+        ))->setPaper('a4', 'portrait');
+
+        return $pdf->download('berita-acara-laporan-aset-'.Str::slug($report->ticket_number).'.pdf');
+    }
+
     public function printQr(Request $request)
     {
         $locations = AssetReportLocation::with('building')
@@ -179,7 +254,7 @@ class AssetReportManagementController extends Controller
         $filters = $this->reportFilters($request);
         $reports = $this->reportsQuery($filters)->latest()->get();
         $signedAt = now();
-        $signerNip = $this->signerNipFromDapodik($request);
+        $signerNip = $this->signerNipFromDapodik($request->user());
         $hash = DigitalDocument::generateHash([
             'REKAP_LAPORAN_ASET',
             $request->user()->id,
@@ -224,9 +299,9 @@ class AssetReportManagementController extends Controller
         return $pdf->download('rekap-laporan-aset-'.$signedAt->format('Ymd-His').'.pdf');
     }
 
-    private function signerNipFromDapodik(Request $request): ?string
+    private function signerNipFromDapodik($user): ?string
     {
-        $masterGuru = $request->user()->masterGuru;
+        $masterGuru = $user?->masterGuru;
         if (! $masterGuru) {
             return null;
         }

@@ -206,7 +206,14 @@
                             <form method="POST" action="{{ route('super-admin.asset-reports.update', $report) }}" class="rounded-xl bg-slate-50 p-4">@csrf @method('PATCH')
                                 <label class="text-xs font-black uppercase tracking-wider text-slate-500">Status penanganan<select name="status" class="mt-2 w-full rounded-lg border-slate-300 bg-white text-sm font-bold">@foreach(\App\Models\AssetReport::STATUSES as $value => $label)<option value="{{ $value }}" @selected($report->status === $value)>{{ $label }}</option>@endforeach</select></label>
                                 <label class="mt-3 block text-xs font-black uppercase tracking-wider text-slate-500">Catatan petugas<textarea name="admin_notes" rows="4" maxlength="3000" class="mt-2 w-full rounded-lg border-slate-300 bg-white text-sm normal-case" placeholder="Tindakan atau alasan...">{{ $report->admin_notes }}</textarea></label>
-                                <button class="mt-3 h-10 w-full rounded-lg bg-red-600 text-sm font-black text-white">Simpan Tindak Lanjut</button>
+                                <button class="mt-3 h-10 w-full rounded-lg bg-red-600 text-sm font-black text-white hover:bg-red-700 transition-colors">Simpan Tindak Lanjut</button>
+                                @if($report->handled_at || $report->handled_by || $report->status !== 'baru')
+                                    <a href="{{ route('super-admin.asset-reports.berita-acara', $report) }}"
+                                       class="mt-2 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-black text-slate-700 shadow-2xs hover:bg-slate-100 transition-colors">
+                                        <svg class="h-4 w-4 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                        Unduh Berita Acara (ISO)
+                                    </a>
+                                @endif
                                 @if($report->handler)<p class="mt-2 text-center text-[10px] text-slate-400">Terakhir oleh {{ $report->handler->name }}</p>@endif
                             </form>
                         </div>
