@@ -6,7 +6,7 @@
     <style>
         @page {
             size: A4 portrait;
-            margin: 14mm 15mm 15mm 15mm;
+            margin: 14mm 15mm 20mm 15mm;
         }
         * {
             box-sizing: border-box;
@@ -161,7 +161,10 @@
             margin-top: 2px;
         }
         .sign-footer {
-            margin-top: 12px;
+            position: fixed;
+            bottom: -13mm;
+            left: 0;
+            right: 0;
             font-size: 7.5px;
             color: #4B5563;
             border-top: 1px solid #D1D5DB;
@@ -293,6 +296,19 @@
         Demikian Berita Acara penanganan laporan aset ini dibuat dengan sebenar-benarnya sebagai dokumen eviden kelengkapan standar mutu ISO SMK Telkom Lampung untuk dipergunakan sebagaimana mestinya.
     </p>
 
+    <!-- Footer Verifikasi Digital di Paling Bawah Halaman -->
+    @if(($document && $verificationUrl) || ($principalDocument && $principalVerificationUrl))
+        <div class="sign-footer">
+            <strong>*)</strong> Dokumen ini ditandatangani secara digital ({{ ($document ?? $principalDocument)->document_type }}). Verifikasi keaslian dokumen:
+            @if($principalDocument && $principalVerificationUrl)
+                <div>Kepala Sekolah: <strong>{{ $principalVerificationUrl }}</strong></div>
+            @endif
+            @if($document && $verificationUrl)
+                <div>KAUR SARPRA: <strong>{{ $verificationUrl }}</strong></div>
+            @endif
+        </div>
+    @endif
+
     <!-- Blok Tanda Tangan -->
     <div class="sign-wrapper">
         <table class="sign-table">
@@ -327,18 +343,6 @@
                 </td>
             </tr>
         </table>
-
-        @if(($document && $verificationUrl) || ($principalDocument && $principalVerificationUrl))
-            <div class="sign-footer">
-                <strong>*)</strong> Dokumen ini ditandatangani secara digital ({{ ($document ?? $principalDocument)->document_type }}). Verifikasi keaslian dokumen:
-                @if($principalDocument && $principalVerificationUrl)
-                    <div>Kepala Sekolah: <strong>{{ $principalVerificationUrl }}</strong></div>
-                @endif
-                @if($document && $verificationUrl)
-                    <div>KAUR SARPRA: <strong>{{ $verificationUrl }}</strong></div>
-                @endif
-            </div>
-        @endif
     </div>
 
 </body>
