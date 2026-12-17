@@ -177,7 +177,7 @@
         <tr>
             <td rowspan="3" class="iso-logo-cell">
                 @if($brandLogo)
-                    <img src="{{ $brandLogo }}" style="width: 54px;">
+                    <img src="{{ $brandLogo }}" style="width: 44px; height: auto;">
                 @else
                     <div style="font-weight: bold; font-size: 9px;">LOGO</div>
                 @endif

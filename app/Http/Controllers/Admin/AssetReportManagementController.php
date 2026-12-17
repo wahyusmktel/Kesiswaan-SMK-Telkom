@@ -265,7 +265,10 @@ class AssetReportManagementController extends Controller
             );
         }
 
-        $logoPath = public_path('images/teaching-module/smk-telkom-lampung.png');
+        $logoPath = public_path('images/asset-report/telkom-schools-logo.png');
+        if (! is_file($logoPath)) {
+            $logoPath = public_path('images/teaching-module/smk-telkom-lampung.png');
+        }
         $brandLogo = is_file($logoPath)
             ? 'data:image/png;base64,'.base64_encode(file_get_contents($logoPath))
             : null;
@@ -379,7 +382,10 @@ class AssetReportManagementController extends Controller
         $signatureQr = 'data:image/svg+xml;base64,'.base64_encode(
             QrCode::format('svg')->size(220)->margin(1)->errorCorrection('H')->generate($verificationUrl)
         );
-        $logoPath = public_path('images/teaching-module/smk-telkom-lampung.png');
+        $logoPath = public_path('images/asset-report/telkom-schools-logo.png');
+        if (! is_file($logoPath)) {
+            $logoPath = public_path('images/teaching-module/smk-telkom-lampung.png');
+        }
         $brandLogo = is_file($logoPath)
             ? 'data:image/png;base64,'.base64_encode(file_get_contents($logoPath))
             : null;
