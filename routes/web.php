@@ -1289,6 +1289,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('/aplikasi-sso/{ssoApplication}/status', [\App\Http\Controllers\Admin\SsoApplicationController::class, 'toggle'])->name('sso-applications.toggle');
         Route::post('/aplikasi-sso/{ssoApplication}/secret', [\App\Http\Controllers\Admin\SsoApplicationController::class, 'regenerateSecret'])->name('sso-applications.secret');
         Route::delete('/aplikasi-sso/{ssoApplication}', [\App\Http\Controllers\Admin\SsoApplicationController::class, 'destroy'])->name('sso-applications.destroy');
+
+        // Google Workspace for Education Integration
+        Route::get('/google-workspace', [\App\Http\Controllers\Admin\GoogleWorkspaceController::class, 'index'])->name('google-workspace.index');
+        Route::post('/google-workspace/settings', [\App\Http\Controllers\Admin\GoogleWorkspaceController::class, 'saveSettings'])->name('google-workspace.settings.save');
+        Route::post('/google-workspace/test-connection', [\App\Http\Controllers\Admin\GoogleWorkspaceController::class, 'testConnection'])->name('google-workspace.test');
+        Route::post('/google-workspace/refresh-directory', [\App\Http\Controllers\Admin\GoogleWorkspaceController::class, 'refreshDirectory'])->name('google-workspace.refresh');
+        Route::post('/google-workspace/users', [\App\Http\Controllers\Admin\GoogleWorkspaceController::class, 'createAccount'])->name('google-workspace.users.store');
+        Route::post('/google-workspace/users/reset-password', [\App\Http\Controllers\Admin\GoogleWorkspaceController::class, 'resetPassword'])->name('google-workspace.users.reset-password');
+        Route::post('/google-workspace/users/toggle-suspend', [\App\Http\Controllers\Admin\GoogleWorkspaceController::class, 'toggleSuspend'])->name('google-workspace.users.toggle-suspend');
         Route::get('/dashboard', [\App\Http\Controllers\Admin\SuperAdminDashboardController::class, 'index'])->name('dashboard.index');
         Route::get('/settings', [SuperAdminController::class, 'settings'])->name('settings');
         Route::get('/settings/login-preview', [SuperAdminController::class, 'previewLogin'])->name('settings.login-preview');

@@ -48,6 +48,10 @@ class AppSetting extends Model
         'stella_ai_image_endpoint',
         'stella_ai_image_api_key',
         'stella_ai_enabled',
+        'google_workspace_enabled',
+        'google_workspace_domain',
+        'google_workspace_admin_email',
+        'google_workspace_service_account_json',
     ];
 
     protected $casts = [
@@ -60,11 +64,14 @@ class AppSetting extends Model
         'stella_ai_api_key' => 'encrypted',
         'stella_ai_models' => 'array',
         'stella_ai_image_api_key' => 'encrypted',
+        'google_workspace_enabled' => 'boolean',
+        'google_workspace_service_account_json' => 'encrypted',
     ];
 
     protected $hidden = [
         'stella_ai_api_key',
         'stella_ai_image_api_key',
+        'google_workspace_service_account_json',
     ];
 
     /**

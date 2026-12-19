@@ -495,10 +495,10 @@
 
     {{-- GRUP: PUSAT SISTEM & MASTER DATA --}}
     <li class="submenu-dropdown"
-        x-data="{ expanded: {{ request()->routeIs('users.*', 'admin.roles.*', 'super-admin.permissions.*', 'super-admin.role-menus.*', 'master-data.tahun-pelajaran.*', 'super-admin.spmb-fees.*', 'super-admin.sso-applications.*', 'super-admin.asset-sync.*', 'kesiswaan.database.*', 'super-admin.settings', 'super-admin.system-update.*') ? 'true' : 'false' }}, flyoutTop:0, updateFlyoutPosition(){ const r=this.$el.querySelector('button').getBoundingClientRect(); this.flyoutTop=r.top; } }"
+        x-data="{ expanded: {{ request()->routeIs('users.*', 'admin.roles.*', 'super-admin.permissions.*', 'super-admin.role-menus.*', 'master-data.tahun-pelajaran.*', 'super-admin.spmb-fees.*', 'super-admin.sso-applications.*', 'super-admin.google-workspace.*', 'super-admin.asset-sync.*', 'kesiswaan.database.*', 'super-admin.settings', 'super-admin.system-update.*') ? 'true' : 'false' }}, flyoutTop:0, updateFlyoutPosition(){ const r=this.$el.querySelector('button').getBoundingClientRect(); this.flyoutTop=r.top; } }"
         @mouseenter="updateFlyoutPosition()">
         <button @click="expanded = !expanded"
-            class="nav-link w-full {{ request()->routeIs('users.*', 'admin.roles.*', 'super-admin.permissions.*', 'super-admin.role-menus.*', 'master-data.tahun-pelajaran.*', 'super-admin.spmb-fees.*', 'super-admin.sso-applications.*', 'super-admin.asset-sync.*', 'kesiswaan.database.*', 'super-admin.settings', 'super-admin.system-update.*') ? 'nav-link-active' : 'nav-link-inactive' }}">
+            class="nav-link w-full {{ request()->routeIs('users.*', 'admin.roles.*', 'super-admin.permissions.*', 'super-admin.role-menus.*', 'master-data.tahun-pelajaran.*', 'super-admin.spmb-fees.*', 'super-admin.sso-applications.*', 'super-admin.google-workspace.*', 'super-admin.asset-sync.*', 'kesiswaan.database.*', 'super-admin.settings', 'super-admin.system-update.*') ? 'nav-link-active' : 'nav-link-inactive' }}">
             <div class="flex items-center">
                 <div class="nav-icon-container">
                     <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -527,6 +527,7 @@
             @endcan
             <a href="{{ route('super-admin.spmb-fees.index') }}" class="submenu-item {{ request()->routeIs('super-admin.spmb-fees.*') ? 'submenu-item-active' : '' }}"><span class="submenu-dot"></span>Pembiayaan SPMB</a>
             <a href="{{ route('super-admin.sso-applications.index') }}" class="submenu-item {{ request()->routeIs('super-admin.sso-applications.*') ? 'submenu-item-active' : '' }}"><span class="submenu-dot"></span>Aplikasi SSO</a>
+            <a href="{{ route('super-admin.google-workspace.index') }}" class="submenu-item {{ request()->routeIs('super-admin.google-workspace.*') ? 'submenu-item-active' : '' }}"><span class="submenu-dot"></span>Google Workspace</a>
             @can('manage settings')
                 <a href="{{ route('super-admin.asset-sync.index') }}" class="submenu-item {{ request()->routeIs('super-admin.asset-sync.*') ? 'submenu-item-active' : '' }}"><span class="submenu-dot"></span>Sinkronisasi Aset</a>
                 <a href="{{ route('super-admin.settings') }}" class="submenu-item {{ request()->routeIs('super-admin.settings') ? 'submenu-item-active' : '' }}"><span class="submenu-dot"></span>Konfigurasi Aplikasi</a>
@@ -562,6 +563,7 @@
             <a href="{{ route('kaur-spmb.administrasi.instrumen-tpa.index') }}" class="submenu-item {{ request()->routeIs('kaur-spmb.administrasi.instrumen-tpa.*') ? 'submenu-item-active' : '' }}">Instrumen Tes Potensi Akademik (TPA)</a>
             <a href="{{ route('kaur-spmb.administrasi.hasil-wawancara.index') }}" class="submenu-item {{ request()->routeIs('kaur-spmb.administrasi.hasil-wawancara.*') ? 'submenu-item-active' : '' }}">Hasil Wawancara SPMB</a>
             <a href="{{ route('super-admin.sso-applications.index') }}" class="submenu-item {{ request()->routeIs('super-admin.sso-applications.*') ? 'submenu-item-active' : '' }}">Aplikasi SSO</a>
+            <a href="{{ route('super-admin.google-workspace.index') }}" class="submenu-item {{ request()->routeIs('super-admin.google-workspace.*') ? 'submenu-item-active' : '' }}">Google Workspace</a>
             @can('manage settings')
                 <a href="{{ route('super-admin.asset-sync.index') }}" class="submenu-item {{ request()->routeIs('super-admin.asset-sync.*') ? 'submenu-item-active' : '' }}">Sinkronisasi Aset</a>
                 <a href="{{ route('super-admin.settings') }}" class="submenu-item {{ request()->routeIs('super-admin.settings') ? 'submenu-item-active' : '' }}">Konfigurasi Aplikasi</a>
