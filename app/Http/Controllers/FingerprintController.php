@@ -473,15 +473,29 @@ class FingerprintController extends Controller
             'app_user_id' => ['nullable', 'exists:users,id'],
         ]);
 
-        $fingerprintUser->update([
-            'app_user_id' => $data['app_user_id'] ?? null,
-        ]);
+        $targetAppUserId = $data['app_user_id'] ?? null;
 
-        FingerprintAttendance::where('fingerprint_device_id', $fingerprintUser->fingerprint_device_id)
-            ->where('user_id', $fingerprintUser->user_id)
-            ->update(['app_user_id' => $data['app_user_id'] ?? null]);
+        // Satu mapping pegawai lintas mesin untuk PIN/user_id yang sama
+        $samePinUsers = FingerprintUser::where('user_id', $fingerprintUser->user_id)->get();
+        $syncedDevicesCount = 0;
 
-        return back()->with('success', 'Mapping pegawai berhasil diperbarui.');
+        foreach ($samePinUsers as $fpUser) {
+            if ($fpUser->id === $fingerprintUser->id || $fpUser->app_user_id === null || $targetAppUserId === null) {
+                $fpUser->update(['app_user_id' => $targetAppUserId]);
+
+                FingerprintAttendance::where('fingerprint_device_id', $fpUser->fingerprint_device_id)
+                    ->where('user_id', $fpUser->user_id)
+                    ->update(['app_user_id' => $targetAppUserId]);
+
+                $syncedDevicesCount++;
+            }
+        }
+
+        $msg = $syncedDevicesCount > 1
+            ? "Mapping pegawai berhasil diperbarui dan disinkronkan ke {$syncedDevicesCount} mesin dengan PIN yang sama."
+            : 'Mapping pegawai berhasil diperbarui.';
+
+        return back()->with('success', $msg);
     }
 
     public function testConnection($id)
@@ -520,6 +534,12 @@ class FingerprintController extends Controller
 
             $users = $zk->getUser();
             $synced = 0;
+            $autoMapped = 0;
+
+            // Peta mapping yang sudah ada di mesin lain berdasarkan PIN/user_id agar 1 PIN otomatis 1 mapping pegawai
+            $existingPinMap = FingerprintUser::whereNotNull('app_user_id')
+                ->where('fingerprint_device_id', '!=', $device->id)
+                ->pluck('app_user_id', 'user_id');
 
             foreach ($users as $row) {
                 $fingerprintUserId = trim((string) ($row['userid'] ?? ''));
@@ -528,7 +548,7 @@ class FingerprintController extends Controller
                 }
 
                 $name = trim((string) ($row['name'] ?? ''));
-                FingerprintUser::updateOrCreate(
+                $fpUser = FingerprintUser::updateOrCreate(
                     [
                         'fingerprint_device_id' => $device->id,
                         'user_id' => $fingerprintUserId,
@@ -544,12 +564,28 @@ class FingerprintController extends Controller
                     ]
                 );
 
+                // Warisi app_user_id dari mesin lain jika user_id (PIN) sama dan belum termapping di mesin ini
+                if (! $fpUser->app_user_id && $existingPinMap->has($fingerprintUserId)) {
+                    $inheritedUserId = $existingPinMap->get($fingerprintUserId);
+                    $fpUser->update(['app_user_id' => $inheritedUserId]);
+
+                    FingerprintAttendance::where('fingerprint_device_id', $device->id)
+                        ->where('user_id', $fingerprintUserId)
+                        ->whereNull('app_user_id')
+                        ->update(['app_user_id' => $inheritedUserId]);
+
+                    $autoMapped++;
+                }
+
                 $synced++;
             }
 
             $zk->disconnect();
 
-            return back()->with('success', "Tarik data user selesai. {$synced} user tersimpan/diperbarui.");
+            $msg = "Tarik data user selesai. {$synced} user tersimpan/diperbarui"
+                . ($autoMapped > 0 ? " ({$autoMapped} otomatis terhubung ke mapping pegawai yang sudah ada)." : '.');
+
+            return back()->with('success', $msg);
         } catch (Throwable $e) {
             Log::error('Fingerprint sync users failed', ['device_id' => $device->id, 'error' => $e->getMessage()]);
 
@@ -807,24 +843,33 @@ class FingerprintController extends Controller
 
     private function monitoringRows(Request $request, string $date)
     {
+        $selectedDeviceId = $request->filled('device_id') ? $request->integer('device_id') : null;
+
+        // Agregasi per app_user_id agar scan masuk di Mesin A & scan pulang di Mesin B tergabung jadi 1 baris pegawai
         $daily = FingerprintAttendance::query()
             ->select([
-                'fingerprint_device_id',
-                'user_id',
+                'app_user_id',
                 DB::raw('MIN(timestamp) as first_scan'),
                 DB::raw('MAX(timestamp) as last_scan'),
                 DB::raw('COUNT(*) as total_scan'),
             ])
             ->whereDate('timestamp', $date)
             ->whereNotNull('app_user_id')
-            ->groupBy('fingerprint_device_id', 'user_id');
+            ->when($selectedDeviceId, fn ($query) => $query->where('fingerprint_device_id', $selectedDeviceId))
+            ->groupBy('app_user_id');
+
+        // Ambil 1 baris representatif FingerprintUser per app_user_id agar pegawai tidak muncul ganda saat terdaftar di 2+ mesin
+        $representativeIds = FingerprintUser::query()
+            ->select(DB::raw('MIN(id) as id'))
+            ->whereNotNull('app_user_id')
+            ->when($selectedDeviceId, fn ($query) => $query->where('fingerprint_device_id', $selectedDeviceId))
+            ->groupBy('app_user_id');
 
         return FingerprintUser::query()
             ->with(['device', 'appUser.masterGuru.dapodikGuru', 'appUser.securityShiftAssignment.shift'])
-            ->whereNotNull('app_user_id')
+            ->whereIn('fingerprint_users.id', $representativeIds)
             ->leftJoinSub($daily, 'daily', function ($join) {
-                $join->on('fingerprint_users.fingerprint_device_id', '=', 'daily.fingerprint_device_id')
-                    ->on('fingerprint_users.user_id', '=', 'daily.user_id');
+                $join->on('fingerprint_users.app_user_id', '=', 'daily.app_user_id');
             })
             ->select([
                 'fingerprint_users.*',
@@ -832,7 +877,6 @@ class FingerprintController extends Controller
                 'daily.last_scan',
                 'daily.total_scan',
             ])
-            ->when($request->filled('device_id'), fn ($query) => $query->where('fingerprint_users.fingerprint_device_id', $request->device_id))
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = $request->search;
                 $query->where(function ($sub) use ($search) {
@@ -1177,9 +1221,9 @@ class FingerprintController extends Controller
         $rule = $this->attendanceRuleFor($row, $date, $setting, $status);
         $approvedLeave = $this->approvedLeaveFor($row->appUser?->masterGuru?->id, $date);
 
-        if (($rule['use_shift_window'] ?? false) && $rule['start_at'] && $rule['end_at'] && $row->fingerprint_device_id && $row->user_id) {
-            $shiftLogs = FingerprintAttendance::where('fingerprint_device_id', $row->fingerprint_device_id)
-                ->where('user_id', $row->user_id)
+        if (($rule['use_shift_window'] ?? false) && $rule['start_at'] && $rule['end_at'] && $row->app_user_id) {
+            $shiftLogs = FingerprintAttendance::where('app_user_id', $row->app_user_id)
+                ->when(request()->filled('device_id'), fn ($q) => $q->where('fingerprint_device_id', request()->integer('device_id')))
                 ->whereBetween('timestamp', [$rule['start_at'], $rule['end_at']])
                 ->orderBy('timestamp')
                 ->get(['timestamp']);

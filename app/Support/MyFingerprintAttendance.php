@@ -110,9 +110,8 @@ class MyFingerprintAttendance
             $lastScan = $recap->scan_keluar ? Carbon::parse($recap->scan_keluar) : null;
             $totalScan = (int) $recap->total_scan;
 
-            if (($rule['use_shift_window'] ?? false) && $mapping?->fingerprint_device_id && $mapping?->user_id && $rule['start_at'] && $rule['end_at']) {
-                $shiftLogs = FingerprintAttendance::where('fingerprint_device_id', $mapping->fingerprint_device_id)
-                    ->where('user_id', $mapping->user_id)
+            if (($rule['use_shift_window'] ?? false) && $rule['start_at'] && $rule['end_at']) {
+                $shiftLogs = FingerprintAttendance::where('app_user_id', $user->id)
                     ->whereBetween('timestamp', [$rule['start_at'], $rule['end_at']])
                     ->orderBy('timestamp')
                     ->get(['timestamp']);
