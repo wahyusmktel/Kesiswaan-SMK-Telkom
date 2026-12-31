@@ -10,7 +10,7 @@
         @include('pages.fingerprint.partials.flash')
 
         <div class="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-            <form method="GET" action="{{ route('fingerprint.analysis') }}" class="grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
+            <form method="GET" action="{{ route('fingerprint.analysis') }}" class="grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
                 <label class="block">
                     <span class="block text-xs font-black uppercase tracking-widest text-gray-400 mb-2">Tanggal Awal</span>
                     <input type="date" name="date_from" value="{{ request('date_from', $dateFrom->toDateString()) }}" class="w-full rounded-xl border-gray-300 text-sm focus:border-red-500 focus:ring-red-500">
@@ -22,15 +22,6 @@
                 <label class="block md:col-span-2">
                     <span class="block text-xs font-black uppercase tracking-widest text-gray-400 mb-2">Cari Pegawai</span>
                     <input name="search" value="{{ request('search') }}" class="w-full rounded-xl border-gray-300 text-sm focus:border-red-500 focus:ring-red-500" placeholder="Nama / email / kode pegawai">
-                </label>
-                <label class="block">
-                    <span class="block text-xs font-black uppercase tracking-widest text-gray-400 mb-2">Mesin</span>
-                    <select name="device_id" class="w-full rounded-xl border-gray-300 text-sm focus:border-red-500 focus:ring-red-500">
-                        <option value="">Semua Mesin</option>
-                        @foreach($allDevices as $deviceOption)
-                            <option value="{{ $deviceOption->id }}" @selected((string) request('device_id') === (string) $deviceOption->id)>{{ $deviceOption->name }}</option>
-                        @endforeach
-                    </select>
                 </label>
                 <div class="flex gap-2">
                     <button class="flex-1 rounded-xl bg-gray-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-red-600">Analisa</button>
