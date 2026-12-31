@@ -12,16 +12,18 @@
             @endif
         </div>
 
-        <form method="GET" action="{{ $action ?? route('fingerprint.index') }}" class="grid grid-cols-1 md:grid-cols-5 gap-3">
+        <form method="GET" action="{{ $action ?? route('fingerprint.index') }}" class="grid grid-cols-1 {{ ($showDeviceFilter ?? true) ? 'md:grid-cols-5' : 'md:grid-cols-4' }} gap-3">
             <input name="search" value="{{ request('search') }}" class="rounded-xl border-gray-300 text-sm focus:border-red-500 focus:ring-red-500" placeholder="Nama / User ID mesin / pegawai">
-            <select name="device_id" class="rounded-xl border-gray-300 text-sm focus:border-red-500 focus:ring-red-500">
-                <option value="">Semua Mesin</option>
-                @foreach($allDevices as $deviceOption)
-                    <option value="{{ $deviceOption->id }}" {{ (string) request('device_id') === (string) $deviceOption->id ? 'selected' : '' }}>
-                        {{ $deviceOption->name }}
-                    </option>
-                @endforeach
-            </select>
+            @if($showDeviceFilter ?? true)
+                <select name="device_id" class="rounded-xl border-gray-300 text-sm focus:border-red-500 focus:ring-red-500">
+                    <option value="">Semua Mesin</option>
+                    @foreach($allDevices as $deviceOption)
+                        <option value="{{ $deviceOption->id }}" {{ (string) request('device_id') === (string) $deviceOption->id ? 'selected' : '' }}>
+                            {{ $deviceOption->name }}
+                        </option>
+                    @endforeach
+                </select>
+            @endif
             <select name="mapping_status" class="rounded-xl border-gray-300 text-sm focus:border-red-500 focus:ring-red-500">
                 <option value="">Semua Status</option>
                 <option value="mapped" {{ request('mapping_status') === 'mapped' ? 'selected' : '' }}>Sudah Mapping</option>

@@ -14,6 +14,7 @@
             'employees' => $employees,
             'title' => 'Mapping User Mesin ke Pegawai',
             'editable' => true,
+            'showDeviceFilter' => false,
             'action' => route('fingerprint.mappings'),
         ])
     </div>
