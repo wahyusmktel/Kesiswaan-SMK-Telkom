@@ -16,11 +16,11 @@
             </div>
             <div class="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
                 <p class="text-xs font-black uppercase tracking-widest text-gray-400">User Fingerprint</p>
-                <p class="text-3xl font-black text-gray-900 mt-2">{{ \App\Models\FingerprintUser::count() }}</p>
+                <p class="text-3xl font-black text-gray-900 mt-2">{{ $fingerprintUserCount }}</p>
             </div>
             <div class="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
                 <p class="text-xs font-black uppercase tracking-widest text-gray-400">Log Absensi</p>
-                <p class="text-3xl font-black text-gray-900 mt-2">{{ \App\Models\FingerprintAttendance::count() }}</p>
+                <p class="text-3xl font-black text-gray-900 mt-2">{{ $attendanceCount }}</p>
             </div>
         </div>
 
@@ -87,7 +87,7 @@
                                 <span class="text-xs font-semibold text-gray-400">Kosongkan pilihan untuk semua mesin aktif</span>
                             </div>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                @foreach($allDevices as $deviceOption)
+                                @forelse($allDevices as $deviceOption)
                                     <label class="flex items-center gap-3 rounded-xl border border-gray-100 bg-white px-4 py-3 shadow-sm">
                                         <input type="checkbox" name="device_ids[]" value="{{ $deviceOption->id }}" @checked(in_array($deviceOption->id, $autoSyncSetting->device_ids ?? [])) class="rounded border-gray-300 text-red-600 focus:ring-red-500">
                                         <span class="min-w-0">
@@ -95,7 +95,11 @@
                                             <span class="block text-xs {{ $deviceOption->is_active ? 'text-emerald-600' : 'text-gray-400' }}">{{ $deviceOption->is_active ? 'Aktif' : 'Nonaktif' }} - {{ $deviceOption->ip_address }}</span>
                                         </span>
                                     </label>
-                                @endforeach
+                                @empty
+                                    <div class="md:col-span-2 rounded-xl border border-dashed border-gray-200 bg-gray-50 px-4 py-3 text-xs text-gray-500">
+                                        Belum ada mesin fingerprint yang diizinkan untuk role Anda.
+                                    </div>
+                                @endforelse
                             </div>
                         </div>
 
@@ -141,11 +145,15 @@
             <div class="px-6 py-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
                     <h3 class="font-bold text-gray-900">Daftar Mesin Fingerprint</h3>
-                    <p class="text-sm text-gray-500">Kelola koneksi perangkat, user, dan log absensi.</p>
+                    <p class="text-sm text-gray-500">
+                        {{ $isSuperAdmin ? 'Kelola koneksi perangkat, hak akses role, user, dan log absensi.' : 'Daftar mesin fingerprint yang diizinkan untuk role Anda (Test Koneksi, Tarik User, dan Tarik Log).' }}
+                    </p>
                 </div>
-                <a href="{{ route('fingerprint.create') }}" class="inline-flex items-center justify-center rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-red-700">
-                    Tambah Mesin
-                </a>
+                @if($isSuperAdmin)
+                    <a href="{{ route('fingerprint.create') }}" class="inline-flex items-center justify-center rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-red-700">
+                        Tambah Mesin
+                    </a>
+                @endif
             </div>
 
             <div class="overflow-x-auto">
@@ -167,6 +175,22 @@
                                     <div class="text-xs font-semibold {{ $device->is_active ? 'text-emerald-600' : 'text-gray-400' }}">
                                         {{ $device->is_active ? 'Aktif' : 'Nonaktif' }}
                                     </div>
+                                    @if($isSuperAdmin)
+                                        @php $allowedRoles = $device->allowed_roles ?? []; @endphp
+                                        <div class="mt-1 flex flex-wrap gap-1">
+                                            @if(!empty($allowedRoles))
+                                                @foreach($allowedRoles as $roleBadge)
+                                                    <span class="inline-flex items-center rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
+                                                        {{ $roleBadge }}
+                                                    </span>
+                                                @endforeach
+                                            @else
+                                                <span class="inline-flex items-center rounded bg-red-50 px-1.5 py-0.5 text-[10px] font-bold text-red-700">
+                                                    Khusus Super Admin
+                                                </span>
+                                            @endif
+                                        </div>
+                                    @endif
                                 </td>
                                 <td class="px-6 py-4">
                                     <div class="font-mono text-sm text-gray-900">{{ $device->ip_address }}:{{ $device->port }}</div>
@@ -190,19 +214,21 @@
                                             <button class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-100">Tarik User</button>
                                         </form>
                                         <button type="button" @click="syncAction = '{{ route('fingerprint.sync-attendances', $device->id) }}'; syncOpen = true" class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-700 hover:bg-amber-100">Tarik Log</button>
-                                        <a href="{{ route('fingerprint.edit', $device) }}" class="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50">Edit</a>
-                                        <form method="POST" action="{{ route('fingerprint.destroy', $device) }}" onsubmit="return confirm('Hapus mesin fingerprint ini? Data user dan log dari mesin ini ikut terhapus.')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-100">Hapus</button>
-                                        </form>
+                                        @if($isSuperAdmin)
+                                            <a href="{{ route('fingerprint.edit', $device) }}" class="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50">Edit</a>
+                                            <form method="POST" action="{{ route('fingerprint.destroy', $device) }}" onsubmit="return confirm('Hapus mesin fingerprint ini? Data user dan log dari mesin ini ikut terhapus.')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-100">Hapus</button>
+                                            </form>
+                                        @endif
                                     </div>
                                 </td>
                             </tr>
                         @empty
                             <tr>
                                 <td colspan="5" class="px-6 py-12 text-center text-gray-500">
-                                    Belum ada mesin fingerprint. Tambahkan GF1600 terlebih dahulu.
+                                    {{ $isSuperAdmin ? 'Belum ada mesin fingerprint. Tambahkan GF1600 terlebih dahulu.' : 'Belum ada mesin fingerprint yang diizinkan untuk role Anda.' }}
                                 </td>
                             </tr>
                         @endforelse

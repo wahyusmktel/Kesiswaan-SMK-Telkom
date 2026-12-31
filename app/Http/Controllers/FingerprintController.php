@@ -34,41 +34,71 @@ class FingerprintController extends Controller
 
     public function index(Request $request)
     {
-        $devices = FingerprintDevice::withCount(['fingerprintUsers', 'attendances'])
+        $isSuperAdmin = $this->isSuperAdminDeviceManager($request);
+        $accessibleDevices = FingerprintDevice::accessibleTo($request->user(), session('active_role'));
+
+        $devices = (clone $accessibleDevices)
+            ->withCount(['fingerprintUsers', 'attendances'])
             ->latest()
             ->paginate(10);
 
+        $allDevices = (clone $accessibleDevices)->orderBy('name')->get();
+        $allowedDeviceIds = $allDevices->pluck('id')->all();
+
+        $fingerprintUserCount = $isSuperAdmin
+            ? FingerprintUser::count()
+            : FingerprintUser::whereIn('fingerprint_device_id', $allowedDeviceIds)->count();
+        $attendanceCount = $isSuperAdmin
+            ? FingerprintAttendance::count()
+            : FingerprintAttendance::whereIn('fingerprint_device_id', $allowedDeviceIds)->count();
+
         $fingerprintUsers = $this->fingerprintUserQuery($request)->paginate(20)->withQueryString();
-        $allDevices = FingerprintDevice::orderBy('name')->get();
         $autoSyncSetting = FingerprintAutoSyncSetting::getSetting();
 
-        return view('pages.fingerprint.index', compact('devices', 'fingerprintUsers', 'allDevices', 'autoSyncSetting'));
+        return view('pages.fingerprint.index', compact(
+            'devices',
+            'fingerprintUsers',
+            'allDevices',
+            'autoSyncSetting',
+            'isSuperAdmin',
+            'fingerprintUserCount',
+            'attendanceCount'
+        ));
     }
 
-    public function create()
+    public function create(Request $request)
     {
+        $this->authorizeSuperAdminDeviceManagement($request);
+
         $device = new FingerprintDevice([
             'name' => 'GF1600',
             'ip_address' => '192.168.135.2',
             'port' => 4370,
             'is_active' => true,
+            'allowed_roles' => [],
         ]);
+        $availableRoles = FingerprintDevice::ACCESSIBLE_ROLES;
 
-        return view('pages.fingerprint.form', compact('device'));
+        return view('pages.fingerprint.form', compact('device', 'availableRoles'));
     }
 
     public function store(Request $request)
     {
+        $this->authorizeSuperAdminDeviceManagement($request);
+
         FingerprintDevice::create($this->validatedDevice($request));
 
         return $this->redirectWithSuccess('fingerprint.index', 'Mesin fingerprint berhasil ditambahkan.');
     }
 
-    public function edit(FingerprintDevice $fingerprint)
+    public function edit(Request $request, FingerprintDevice $fingerprint)
     {
-        $device = $fingerprint;
+        $this->authorizeSuperAdminDeviceManagement($request);
 
-        return view('pages.fingerprint.form', compact('device'));
+        $device = $fingerprint;
+        $availableRoles = FingerprintDevice::ACCESSIBLE_ROLES;
+
+        return view('pages.fingerprint.form', compact('device', 'availableRoles'));
     }
 
     public function timeSettings()
@@ -239,13 +269,17 @@ class FingerprintController extends Controller
 
     public function update(Request $request, FingerprintDevice $fingerprint)
     {
+        $this->authorizeSuperAdminDeviceManagement($request);
+
         $fingerprint->update($this->validatedDevice($request));
 
         return $this->redirectWithSuccess('fingerprint.index', 'Mesin fingerprint berhasil diperbarui.');
     }
 
-    public function destroy(FingerprintDevice $fingerprint)
+    public function destroy(Request $request, FingerprintDevice $fingerprint)
     {
+        $this->authorizeSuperAdminDeviceManagement($request);
+
         $fingerprint->delete();
 
         return $this->redirectWithSuccess('fingerprint.index', 'Mesin fingerprint berhasil dihapus.');
@@ -498,9 +532,10 @@ class FingerprintController extends Controller
         return back()->with('success', $msg);
     }
 
-    public function testConnection($id)
+    public function testConnection(Request $request, $id)
     {
         $device = FingerprintDevice::findOrFail($id);
+        $this->authorizeDeviceAccess($request, $device);
 
         try {
             [$zk, $connected] = $this->connectDevice($device);
@@ -522,9 +557,10 @@ class FingerprintController extends Controller
         }
     }
 
-    public function syncUsers($id)
+    public function syncUsers(Request $request, $id)
     {
         $device = FingerprintDevice::findOrFail($id);
+        $this->authorizeDeviceAccess($request, $device);
 
         try {
             [$zk, $connected] = $this->connectDevice($device);
@@ -596,6 +632,7 @@ class FingerprintController extends Controller
     public function syncAttendances(Request $request, $id)
     {
         $device = FingerprintDevice::findOrFail($id);
+        $this->authorizeDeviceAccess($request, $device);
         [$dateFrom, $dateTo, $rangeLabel] = $this->resolveSyncRange($request);
 
         if (! FingerprintUser::where('fingerprint_device_id', $device->id)->whereNotNull('app_user_id')->exists()) {
@@ -652,12 +689,32 @@ class FingerprintController extends Controller
             'device_ids.*' => ['integer', 'exists:fingerprint_devices,id'],
         ]);
 
+        $selectedIds = array_values(array_map('intval', array_filter($data['device_ids'] ?? [])));
+
+        if (! $this->isSuperAdminDeviceManager($request)) {
+            $allowedDeviceIds = FingerprintDevice::accessibleTo($request->user(), session('active_role'))
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+
+            abort_if(
+                ! empty(array_diff($selectedIds, $allowedDeviceIds)),
+                403,
+                'Anda memilih mesin fingerprint yang tidak diizinkan untuk role Anda.'
+            );
+
+            // Jika dikosongkan oleh non-Super Admin, batasi otomatis ke mesin yang diizinkan untuk rolenya
+            if (empty($selectedIds)) {
+                $selectedIds = $allowedDeviceIds;
+            }
+        }
+
         FingerprintAutoSyncSetting::getSetting()->update([
             'is_enabled' => $request->boolean('is_enabled'),
             'run_time' => $data['run_time'].':00',
             'second_run_time' => ! empty($data['second_run_time']) ? $data['second_run_time'].':00' : null,
             'range_type' => $data['range_type'],
-            'device_ids' => array_values(array_filter($data['device_ids'] ?? [])),
+            'device_ids' => $selectedIds,
         ]);
 
         return back()->with('success', 'Seting tarik log otomatis berhasil disimpan.');
@@ -686,11 +743,37 @@ class FingerprintController extends Controller
             'serial_number' => ['nullable', 'string', 'max:255'],
             'location' => ['nullable', 'string', 'max:255'],
             'is_active' => ['nullable', 'boolean'],
+            'allowed_roles' => ['nullable', 'array'],
+            'allowed_roles.*' => ['string', \Illuminate\Validation\Rule::in(FingerprintDevice::ACCESSIBLE_ROLES)],
         ]);
 
         $data['is_active'] = $request->boolean('is_active');
+        $data['allowed_roles'] = array_values(array_unique($data['allowed_roles'] ?? []));
 
         return $data;
+    }
+
+    private function isSuperAdminDeviceManager(Request $request): bool
+    {
+        return FingerprintDevice::userIsSuperAdmin($request->user(), session('active_role'));
+    }
+
+    private function authorizeSuperAdminDeviceManagement(Request $request): void
+    {
+        abort_unless(
+            $this->isSuperAdminDeviceManager($request),
+            403,
+            'Hanya Super Admin yang dapat menambah, mengubah, atau menghapus mesin fingerprint.'
+        );
+    }
+
+    private function authorizeDeviceAccess(Request $request, FingerprintDevice $device): void
+    {
+        abort_unless(
+            $device->isAccessibleBy($request->user(), session('active_role')),
+            403,
+            'Anda tidak memiliki izin akses untuk mesin fingerprint ini.'
+        );
     }
 
     private function connectDevice(FingerprintDevice $device): array
@@ -716,7 +799,13 @@ class FingerprintController extends Controller
 
     private function fingerprintUserQuery(Request $request)
     {
+        $isSuperAdmin = $this->isSuperAdminDeviceManager($request);
+        $allowedDeviceIds = $isSuperAdmin
+            ? null
+            : FingerprintDevice::accessibleTo($request->user(), session('active_role'))->pluck('id')->all();
+
         return FingerprintUser::with(['device', 'appUser.masterGuru'])
+            ->when($allowedDeviceIds !== null, fn ($query) => $query->whereIn('fingerprint_device_id', $allowedDeviceIds))
             ->when($request->filled('device_id'), fn ($query) => $query->where('fingerprint_device_id', $request->device_id))
             ->when($request->filled('mapping_status'), function ($query) use ($request) {
                 $request->mapping_status === 'mapped'

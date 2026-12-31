@@ -1511,8 +1511,13 @@ Route::middleware('auth')->group(function () {
     // Fingerprint GF1600 / ZKTeco (Super Admin, Operator, KAUR SDM)
     Route::middleware(['role:Super Admin|Operator|KAUR SDM'])->prefix('fingerprint')->name('fingerprint.')->group(function () {
         Route::get('/', [\App\Http\Controllers\FingerprintController::class, 'index'])->name('index');
-        Route::get('/create', [\App\Http\Controllers\FingerprintController::class, 'create'])->name('create');
-        Route::post('/', [\App\Http\Controllers\FingerprintController::class, 'store'])->name('store');
+        Route::middleware(['role:Super Admin'])->group(function () {
+            Route::get('/create', [\App\Http\Controllers\FingerprintController::class, 'create'])->name('create');
+            Route::post('/', [\App\Http\Controllers\FingerprintController::class, 'store'])->name('store');
+            Route::get('/{fingerprint}/edit', [\App\Http\Controllers\FingerprintController::class, 'edit'])->name('edit');
+            Route::put('/{fingerprint}', [\App\Http\Controllers\FingerprintController::class, 'update'])->name('update');
+            Route::delete('/{fingerprint}', [\App\Http\Controllers\FingerprintController::class, 'destroy'])->name('destroy');
+        });
         Route::get('/time-settings', [\App\Http\Controllers\FingerprintController::class, 'timeSettings'])->name('time-settings');
         Route::put('/time-settings', [\App\Http\Controllers\FingerprintController::class, 'updateTimeSettings'])->name('time-settings.update');
         Route::put('/auto-sync-settings', [\App\Http\Controllers\FingerprintController::class, 'updateAutoSyncSettings'])
@@ -1536,9 +1541,6 @@ Route::middleware('auth')->group(function () {
             Route::patch('/manual-attendances/{attendance}', [\App\Http\Controllers\FingerprintController::class, 'updateManualAttendance'])->name('manual-attendances.update');
         });
         Route::get('/logs/{user}', [\App\Http\Controllers\FingerprintController::class, 'attendanceDetail'])->name('logs.detail');
-        Route::get('/{fingerprint}/edit', [\App\Http\Controllers\FingerprintController::class, 'edit'])->name('edit');
-        Route::put('/{fingerprint}', [\App\Http\Controllers\FingerprintController::class, 'update'])->name('update');
-        Route::delete('/{fingerprint}', [\App\Http\Controllers\FingerprintController::class, 'destroy'])->name('destroy');
         Route::patch('/mappings/{fingerprintUser}', [\App\Http\Controllers\FingerprintController::class, 'updateMapping'])->name('mappings.update');
         Route::post('/{id}/test-connection', [\App\Http\Controllers\FingerprintController::class, 'testConnection'])->name('test-connection');
         Route::post('/{id}/sync-users', [\App\Http\Controllers\FingerprintController::class, 'syncUsers'])->name('sync-users');
