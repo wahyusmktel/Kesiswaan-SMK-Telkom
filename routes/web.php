@@ -1514,9 +1514,6 @@ Route::middleware('auth')->group(function () {
         Route::middleware(['role:Super Admin'])->group(function () {
             Route::get('/create', [\App\Http\Controllers\FingerprintController::class, 'create'])->name('create');
             Route::post('/', [\App\Http\Controllers\FingerprintController::class, 'store'])->name('store');
-            Route::get('/{fingerprint}/edit', [\App\Http\Controllers\FingerprintController::class, 'edit'])->name('edit');
-            Route::put('/{fingerprint}', [\App\Http\Controllers\FingerprintController::class, 'update'])->name('update');
-            Route::delete('/{fingerprint}', [\App\Http\Controllers\FingerprintController::class, 'destroy'])->name('destroy');
         });
         Route::get('/time-settings', [\App\Http\Controllers\FingerprintController::class, 'timeSettings'])->name('time-settings');
         Route::put('/time-settings', [\App\Http\Controllers\FingerprintController::class, 'updateTimeSettings'])->name('time-settings.update');
@@ -1542,6 +1539,11 @@ Route::middleware('auth')->group(function () {
         });
         Route::get('/logs/{user}', [\App\Http\Controllers\FingerprintController::class, 'attendanceDetail'])->name('logs.detail');
         Route::patch('/mappings/{fingerprintUser}', [\App\Http\Controllers\FingerprintController::class, 'updateMapping'])->name('mappings.update');
+        Route::middleware(['role:Super Admin'])->group(function () {
+            Route::get('/{fingerprint}/edit', [\App\Http\Controllers\FingerprintController::class, 'edit'])->whereNumber('fingerprint')->name('edit');
+            Route::put('/{fingerprint}', [\App\Http\Controllers\FingerprintController::class, 'update'])->whereNumber('fingerprint')->name('update');
+            Route::delete('/{fingerprint}', [\App\Http\Controllers\FingerprintController::class, 'destroy'])->whereNumber('fingerprint')->name('destroy');
+        });
         Route::post('/{id}/test-connection', [\App\Http\Controllers\FingerprintController::class, 'testConnection'])->name('test-connection');
         Route::post('/{id}/sync-users', [\App\Http\Controllers\FingerprintController::class, 'syncUsers'])->name('sync-users');
         Route::post('/{id}/sync-attendances', [\App\Http\Controllers\FingerprintController::class, 'syncAttendances'])->name('sync-attendances');
