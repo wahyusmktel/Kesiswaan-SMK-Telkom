@@ -98,3 +98,11 @@ Route::post('/whatsapp/webhook/{sessionId}', [\App\Http\Controllers\Admin\Whatsa
 Route::post('/telegram/webhook/{telegramBot:slug}', \App\Http\Controllers\Api\TelegramWebhookController::class)
     ->middleware('throttle:120,1')
     ->name('telegram.webhook');
+
+// External Master Data API (consumed by LMS Tekaje & Stella Cloud via X-API-Key)
+Route::prefix('external/master')->group(function () {
+    Route::get('/academic-years', [\App\Http\Controllers\Api\ExternalMasterApiController::class, 'academicYears']);
+    Route::get('/rombels', [\App\Http\Controllers\Api\ExternalMasterApiController::class, 'rombels']);
+    Route::get('/students', [\App\Http\Controllers\Api\ExternalMasterApiController::class, 'students']);
+    Route::get('/teachers', [\App\Http\Controllers\Api\ExternalMasterApiController::class, 'teachers']);
+});

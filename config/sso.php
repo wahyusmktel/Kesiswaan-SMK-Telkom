@@ -14,4 +14,5 @@ return [
     'client_id' => env('SSO_CLIENT_ID', 'sisfo'),
     'client_secret' => env('SSO_CLIENT_SECRET'),
     'callback_url' => env('SSO_CALLBACK_URL', env('APP_URL').'/auth/sso/callback'),
+    'external_api_key' => env('EXTERNAL_MASTER_API_KEY'),
 ];
